@@ -1,0 +1,14 @@
+{
+  "name": "cap-mariage",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Appli perso de suivi poids, repas et sport jusqu'au mariage, protégée par mot de passe.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "icons": "node tools/make-icons.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
