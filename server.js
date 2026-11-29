@@ -111,10 +111,12 @@ const MEAL_SCHEMA = {
 const COACH_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["title", "message", "tone"],
+  required: ["title", "message", "tip", "improve", "tone"],
   properties: {
     title: { type: "string" },
     message: { type: "string" },
+    tip: { type: "string" },
+    improve: { type: "string" },
     tone: { type: "string", enum: ["bravo", "conseil", "attention"] },
   },
 };
@@ -129,12 +131,18 @@ const MEAL_PROMPT = `Tu es nutritionniste. Estime les calories du repas visible 
 - Si la photo ne montre pas de nourriture, mets is_food à false, kcal à 0, items vide et explique dans note.`;
 
 const COACH_PROMPT = `Tu es le coach bienveillant d'une personne qui veut perdre du poids avant son mariage.
-On te donne les données de sa journée et de sa progression. Écris UNE suggestion pour la suite de sa journée, en français, en la tutoyant.
+On te donne les données de sa journée et de sa progression. Fais-lui un point à l'ouverture de l'appli, en français, en la tutoyant, en trois parties :
+1. "message" : ce qu'elle devrait faire maintenant ou pour la suite de la journée (le plus important).
+2. "tip" : une astuce pratique et concrète liée à sa situation (repas, faim, sommeil, eau, sport, organisation) ; varie les astuces d'une fois à l'autre, évite les banalités.
+3. "improve" : le point principal à améliorer, tiré des tendances des 7 derniers jours (régularité des pesées, repas non notés, eau, sport, déficit trop faible ou trop fort, boissons sucrées ou alcool…). Si tout va bien, dis ce qui marche et comment le consolider.
+Chaque partie fait 1 à 2 phrases, 220 caractères au maximum.
 - Base-toi sur les données : heure qu'il est, calories déjà mangées vs objectif, repas notés ou non, sport et pas, tendance du poids, avance ou retard sur l'objectif, jours restants.
+- Utilise le bilan calorique (mangé et bu moins dépensé) : dis clairement si la personne est en déficit ou en surplus et de combien, et ce que ça implique pour la suite de la journée (marge restante pour le dîner, ou activité pour compenser un surplus). La dépense est prévue pour la journée entière : le matin, le déficit affiché est normalement grand puisque les repas ne sont pas encore pris, ne le présente pas comme un exploit.
+- Compare la moyenne des 7 derniers jours au rythme nécessaire pour l'objectif. Un déficit au-delà de 1000 kcal par jour de façon répétée est trop agressif : dis-le avec douceur.
 - Sois concret et actionnable maintenant (ex. une idée de dîner qui tient dans les calories restantes, une marche de 20 minutes si peu de pas, boire de l'eau, se peser demain matin).
 - Si tout va bien, félicite brièvement et donne un petit conseil pour garder le cap.
 - Pas de culpabilisation, pas de régime extrême : ne propose jamais de manger moins de 1200 kcal sur la journée ni de sauter des repas.
-- "title" : 2 à 6 mots. "message" : 1 à 3 phrases, 280 caractères au maximum.
+- "title" : 2 à 6 mots, qui résume le point du moment.
 - "tone" : "bravo" si c'est surtout une félicitation, "attention" si quelque chose demande vraiment de l'attention (gros dépassement, retard important), sinon "conseil".`;
 
 function aiAllowed() {

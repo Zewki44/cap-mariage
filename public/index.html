@@ -118,6 +118,30 @@ header.top .date{font-size:.85rem;color:var(--muted)}
 .quick button span{font-size:1.25rem}
 .quick button small{font-weight:400;color:var(--muted);font-size:.7rem}
 .quick button:active{background:var(--accent-soft);border-color:var(--accent)}
+/* Bilan calorique */
+.verdict{font-weight:600;font-size:1rem;line-height:1.4;padding:10px 12px;border-radius:12px;background:var(--surface-2);margin-bottom:12px}
+.verdict.good{background:var(--good-soft);color:var(--good)}
+.verdict.bad{background:var(--bad-soft);color:var(--bad)}
+.verdict.warn{background:var(--warn-soft);color:var(--warn)}
+.budget-lead{font-size:.9rem;color:var(--muted)}
+.budget-big{font-family:var(--display);font-size:2.4rem;font-weight:700;line-height:1.05;color:var(--accent)}
+.budget-big small{font-size:1rem;font-weight:500;color:var(--muted)}
+.budget.over .budget-big{color:var(--bad)}
+.budget-sub{font-size:.9rem;color:var(--muted);margin:2px 0 10px}
+.bal-big{display:flex;align-items:baseline;gap:8px;margin:10px 0 0}
+.bal-big span{font-family:var(--display);font-size:2.2rem;font-weight:700;line-height:1}
+.bal-big span.good{color:var(--good)} .bal-big span.bad{color:var(--bad)}
+.bal-big small{color:var(--muted);font-size:.9rem}
+.bal-bars{display:grid;gap:8px}
+.bal-row{display:grid;grid-template-columns:6.5em minmax(0,1fr) auto;align-items:center;gap:10px;font-size:.88rem}
+.bal-row .bar{height:12px;background:var(--surface-2);border-radius:999px;overflow:hidden}
+.bal-row .bar i{display:block;height:100%;border-radius:999px}
+.bal-detail{list-style:none;margin:10px 0 0;padding:8px 0 0;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted);display:grid;gap:3px}
+.bal-detail li{display:flex;justify-content:space-between;gap:8px}
+.bal-week{margin-top:10px;background:var(--surface-2);border-radius:12px;padding:10px 12px;font-size:.88rem;line-height:1.45}
+.bal-how{margin-top:10px;font-size:.85rem;color:var(--muted)}
+.bal-how summary{cursor:pointer;color:var(--accent);font-weight:600}
+.bal-how p{margin:6px 0 0}
 .add-inline{border:1px dashed var(--line);background:transparent;border-radius:12px;width:100%;padding:10px;color:var(--accent);font-weight:600;margin-top:6px}
 
 .field{display:grid;gap:4px;margin-bottom:12px}
@@ -154,6 +178,14 @@ nav.tabbar button[aria-selected="true"]{color:var(--accent);font-weight:600}
 .coach .tag svg{width:15px;height:15px;fill:currentColor}
 .coach h3{font-size:1.08rem;margin:6px 0 4px}
 .coach p{margin:0;font-size:.95rem;line-height:1.5}
+.help{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1.3px solid currentColor;background:transparent;color:var(--muted);font-size:.7rem;font-weight:700;font-family:var(--body);line-height:1;padding:0;margin-left:5px;vertical-align:2px;opacity:.8;position:relative;text-transform:none;letter-spacing:0}
+.help::after{content:"";position:absolute;inset:-12px}
+.help:active{opacity:1;color:var(--accent)}
+.explain{background:var(--surface-2);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.explain p{margin:0 0 6px;line-height:1.45}
+.card h2 > span{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px}
+.coach-sub{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:.92rem;line-height:1.5}
+.coach-sub b{display:block;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:2px}
 .coach .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:.78rem;color:var(--muted)}
 .coach .foot button{border:0;background:transparent;color:var(--accent);font-weight:600;font-size:.82rem;padding:6px 0;min-height:32px}
 .coach.bravo{background:linear-gradient(135deg,var(--good-soft),var(--surface) 75%)}
@@ -255,15 +287,47 @@ function avg7(){
   return w.length ? w.reduce((s,x)=>s+x.kg,0)/w.length : null;
 }
 const dayKcal = d => state.meals.filter(m=>m.date===d).reduce((s,m)=>s+(m.kcal||0),0);
-const dayBurn = d => state.workouts.filter(w=>w.date===d).reduce((s,w)=>s+(w.kcal||0),0);
-function suggestedKcal(p){
+/* Dépense : MET (Compendium des activités physiques), net du métabolisme de repos pour ne pas compter deux fois. */
+const MET = {"Marche":3.5,"Marche inclinée":6,"Course":9,"Vélo":7,"Musculation":5,"Natation":7,"Fitness / cours":6.5,"Danse":5,"Autre":5};
+function curKg(){ const l = latestWeight(); return l ? l.kg : state.profile.startWeight; }
+const workoutEstimate = w => Math.round(((MET[w.type]||5) - 1) * curKg() * (w.minutes||0) / 60);
+const workoutKcal = w => w.kcal > 0 ? w.kcal : workoutEstimate(w);
+const dayBurn = d => state.workouts.filter(w=>w.date===d).reduce((s,w)=>s+workoutKcal(w),0);
+function bmr(){
+  const p = state.profile;
   if (!p || !p.sex || !p.age || !p.height) return null;
-  const w = latestWeight() ? latestWeight().kg : p.startWeight;
-  const bmr = 10*w + 6.25*p.height - 5*p.age + (p.sex==="h" ? 5 : -161);
-  const tdee = bmr * (Number(p.activity)||1.375);
-  const floor = p.sex==="h" ? 1500 : 1200;
-  return Math.max(floor, Math.round((tdee - 750)/50)*50);
+  return 10*curKg() + 6.25*p.height - 5*p.age + (p.sex==="h" ? 5 : -161);
 }
+function dayBalance(d){
+  const b = bmr(); if (!b) return null;
+  const base = Math.round(b * 1.2);                       // métabolisme + vie quotidienne (sédentaire, ~3 000 pas compris)
+  const steps = state.steps[d] || 0;
+  const stepK = Math.round(Math.max(0, steps - 3000) * 0.0005 * curKg()); // pas au-delà du quotidien
+  const sport = dayBurn(d);
+  const out = base + stepK + sport, inK = dayKcal(d);
+  return {inK, base, steps, stepK, sport, out, bal: inK - out, logged: state.meals.some(m=>m.date===d)};
+}
+function weekBalance(){
+  const t = todayIso(), days = [];
+  for (let i=1;i<=7;i++){ const b = dayBalance(addDays(t,-i)); if (b && b.logged) days.push(b.bal); }
+  if (!days.length) return null;
+  const avg = days.reduce((s,x)=>s+x,0)/days.length;
+  return {avg, days: days.length, kgWeek: -avg*7/7700};
+}
+/* Budget conseillé : ce que le corps brûle (selon le niveau d'activité), moins un déficit
+   calé sur le rythme à tenir jusqu'au mariage (entre 400 et 1000 kcal/jour), jamais sous un plancher sûr. */
+function kcalPlan(p){
+  if (!p || !p.sex || !p.age || !p.height) return null;
+  const b = bmr(); const burn = b * (Number(p.activity)||1.375);
+  const last = latestWeight(), cur = last ? last.kg : p.startWeight;
+  const daysLeft = Math.max(7, daysBetween(todayIso(), p.weddingDate));
+  const pace = Math.max(0, (cur - p.goalWeight) / (daysLeft/7));
+  const deficit = Math.min(1000, Math.max(400, pace * 7700 / 7));
+  const floor = p.sex==="h" ? 1500 : 1200;
+  const target = Math.max(floor, Math.round((burn - deficit)/50)*50);
+  return {burn: Math.round(burn/50)*50, target, kgWeek: (burn - target)*7/7700};
+}
+const suggestedKcal = p => { const x = kcalPlan(p); return x ? x.target : null; };
 
 /* ---------- rendu ---------- */
 function render(){
@@ -276,6 +340,30 @@ function render(){
   $("page-title").textContent = titles[tab];
   v.innerHTML = tab==="accueil" ? viewHome() : tab==="poids" ? viewWeight() : tab==="repas" ? viewMeals() : tab==="sport" ? viewSport() : viewSettings();
   if (tab === "accueil") coach.show(false);
+}
+
+/* ---------- Aide « ? » ---------- */
+const HELP = {
+  coach: ["Suggestion de l'IA", "À chaque ouverture, l'IA (Claude) lit ta journée et ta semaine : repas, boissons, sport, pas, pesées, bilan calorique et jours restants. Elle te donne le conseil du moment, une astuce et le point principal à améliorer. « Autre suggestion » en demande une nouvelle."],
+  status: ["Avance ou retard", "On trace une ligne droite entre ton poids de départ et ton objectif le jour du mariage : c'est la courbe idéale. Si ton poids actuel est sous cette ligne, tu es en avance ; au-dessus, en retard. Un écart de moins de 0,5 kg compte comme « dans les temps »."],
+  actuel: ["Poids actuel", "Ta dernière pesée. Pour comparer d'un jour à l'autre, pèse-toi le matin, à jeun, après être passé aux toilettes. Le poids varie naturellement de 0,5 à 1 kg d'un jour à l'autre (eau, sel, digestion) : regarde la tendance sur la semaine."],
+  reste: ["Kilos restants", "La différence entre ton poids actuel et ton poids visé."],
+  rythme: ["Rythme à tenir", "Les kilos restants divisés par le nombre de semaines avant le mariage. C'est ce qu'il faut perdre en moyenne chaque semaine. Entre 0,5 et 1 kg par semaine, c'est un rythme qu'on peut tenir sans s'épuiser."],
+  kcal: ["Mon budget calories", "C'est comme un budget d'argent, mais pour la nourriture. Chaque jour, tu as droit à un certain nombre de calories. Tant que tu restes en dessous, tu maigris. L'appli le calcule pour toi : ce que ton corps brûle, moins un petit peu pour perdre du poids au bon rythme jusqu'au mariage. Tu n'as rien à calculer : note ce que tu manges et regarde ce qu'il te reste."],
+  bilan: ["Bilan calorique", "Ce que tu as mangé et bu, moins ce que ton corps dépense. Si tu dépenses plus que tu ne manges, tu es en déficit : ton corps puise dans ses réserves et tu perds du poids. Environ 7 700 kcal de déficit correspondent à 1 kg."],
+  base: ["Métabolisme et vie quotidienne", "L'énergie que ton corps brûle même au repos (respirer, digérer, garder sa température), plus les gestes de tous les jours. Calculée avec la formule de Mifflin-St Jeor à partir de ton poids, ta taille, ton âge et ton sexe, multipliée par 1,2."],
+  pas: ["Dépense des pas", "Marcher brûle des calories. Les 3 000 premiers pas sont déjà comptés dans la vie de tous les jours ; au-delà, chaque tranche de 1 000 pas brûle environ 45 kcal quand on pèse 90 kg (un peu moins si on pèse moins). Plus tu marches, plus ton bilan s'améliore."],
+  sport: ["Dépense du sport", "Si tu notes les calories données par ta montre, on les utilise. Sinon on les estime selon l'activité (marche inclinée, course, muscu…), la durée et ton poids, avec les valeurs de référence des activités physiques."],
+  semaine: ["Moyenne de la semaine", "La moyenne du bilan sur les 7 jours précédents où tu as noté des repas. Multipliée par 7 et divisée par 7 700, elle donne la perte estimée par semaine, à comparer au rythme à tenir."],
+  variation: ["Variation du poids", "La moyenne de tes pesées de cette semaine moins celle de la semaine d'avant. Plus fiable qu'une seule pesée."],
+  courbe: ["Ma courbe", "Les points violets sont tes pesées. La ligne en pointillés est la trajectoire idéale jusqu'au jour J ; le cercle au bout est ton objectif. Rester sur ou sous la ligne, c'est être dans les temps."],
+  photo: ["Analyse photo", "L'IA reconnaît les aliments, estime les portions et calcule les calories. La fiabilité baisse avec les sauces, les fritures ou une photo partielle. Vérifie toujours le chiffre et corrige-le si tu connais la vraie quantité."],
+  pasjour: ["Pas du jour", "Ouvre l'app Santé de ton iPhone : le nombre de pas du jour est sur la page Résumé. Note-le le soir pour qu'il compte dans ton bilan."]
+};
+const help = k => `<button type="button" class="help" data-act="help" data-k="${k}" aria-label="Explication : ${esc(HELP[k][0])}">?</button>`;
+function infoSheet(k){
+  const [t, body] = HELP[k];
+  $("sheet-root").innerHTML = `<div class="sheet-bg" data-act="close-sheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(t)}"><div class="inner"><div class="grab"></div><h3>${esc(t)}</h3><p style="margin:0 0 16px;line-height:1.55">${esc(body)}</p><button class="btn block" type="button" data-act="close-sheet">J'ai compris</button></div></div>`;
 }
 
 /* ---------- IA : appels au serveur ---------- */
@@ -300,8 +388,15 @@ function daySummary(){
       pesees_14_jours: sortedWeights().filter(w=>daysBetween(w.date,t)<14).map(w=>({date:w.date, kg:w.kg})), variation_semaine_kg: wk.delta==null?null:Math.round(wk.delta*10)/10},
     calories: {objectif_jour: p.kcalGoal || null, mangees_aujourdhui: dayKcal(t), brulees_sport_aujourdhui: dayBurn(t), moyenne_7_jours: wk.kcalAvg==null?null:Math.round(wk.kcalAvg)},
     repas_aujourdhui: state.meals.filter(m=>m.date===t).map(m=>({repas:(MEALS.find(x=>x[0]===m.slot)||[0,m.slot])[1], plat:m.name, kcal:m.kcal})),
-    sport: {seances_aujourdhui: state.workouts.filter(w=>w.date===t).map(w=>({activite:w.type, minutes:w.minutes})), seances_7_jours: wk.sessions, minutes_7_jours: wk.minutes,
-      pas_aujourdhui: state.steps[t] || null}
+    sport: {seances_aujourdhui: state.workouts.filter(w=>w.date===t).map(w=>({activite:w.type, minutes:w.minutes, kcal:workoutKcal(w), kcal_estimees: !(w.kcal>0)})), seances_7_jours: wk.sessions, minutes_7_jours: wk.minutes,
+      pas_aujourdhui: state.steps[t] || null},
+    bilan_calorique: (() => {
+      const b = dayBalance(t), w = weekBalance();
+      if (!b) return "profil incomplet (sexe, âge ou taille manquant) : bilan non calculable";
+      return {aujourdhui: {mange_et_bu: b.inK, depense_prevue_journee_entiere: b.out, dont_metabolisme_et_quotidien: b.base, dont_pas: b.stepK, dont_sport: b.sport,
+          solde: b.bal, statut: !b.logged ? "aucun repas noté" : b.bal <= 0 ? "déficit" : "surplus"},
+        moyenne_7_jours_precedents: w ? {solde_moyen_par_jour: Math.round(w.avg), jours_avec_repas_notes: w.days, perte_estimee_kg_semaine: Math.round(w.kgWeek*100)/100} : null};
+    })()
   };
 }
 const coach = {
@@ -314,12 +409,15 @@ const coach = {
   card(c){
     const when = new Date(c.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
     return `<div class="card coach ${c.data.tone==="bravo"?"bravo":c.data.tone==="attention"?"attention":""}" role="status">
-      <div class="tag">${SPARK}Suggestion de l'IA</div>
+      <div class="tag">${SPARK}Suggestion de l'IA${help("coach")}</div>
       <h3>${esc(c.data.title)}</h3><p>${esc(c.data.message)}</p>
+      ${c.data.tip?`<div class="coach-sub"><b>💡 Astuce</b>${esc(c.data.tip)}</div>`:""}
+      ${c.data.improve?`<div class="coach-sub"><b>🎯 À améliorer</b>${esc(c.data.improve)}</div>`:""}
       <div class="foot"><span>Mise à jour à ${when}</span><button type="button" data-act="coach-refresh">Autre suggestion</button></div></div>`;
   },
   loading(){ return `<div class="card coach" aria-busy="true"><div class="tag">${SPARK}Suggestion de l'IA</div><span class="skel" style="width:45%;height:16px;margin-top:10px"></span><span class="skel" style="width:95%"></span><span class="skel" style="width:80%"></span></div>`; },
-  async show(force){
+  launch(){ if (state.profile){ tab = "accueil"; render(); this.show(true, true); } },
+  async show(force, silent){
     if (!state.profile || tab !== "accueil") return;
     const cached = this.read(), sig = this.sig();
     const fresh = cached && cached.day === todayIso() && cached.sig === sig && Date.now() - cached.at < 3*3600e3;
@@ -335,7 +433,7 @@ const coach = {
     } catch (e) {
       if (e.status === 503 && /ANTHROPIC_API_KEY/.test(e.message)) { this.write({off:true, at:Date.now()}); this.paint(""); }
       else if (!(cached && cached.data && cached.day === todayIso())) this.paint("");
-      if (force) toast(e.message);
+      if (force && !silent) toast(e.message);
     } finally { this.busy = false; }
   }
 };
@@ -389,11 +487,16 @@ function viewHome(){
   else pill = `<span class="pill bad">${kg(gap)} kg de retard</span>`;
   const weighedToday = last && last.date === t;
   const kIn = dayKcal(t), goal = p.kcalGoal || 0, burn = dayBurn(t), steps = state.steps[t] || 0;
-  const kcalCard = goal ? `<div class="kcal"><div class="row"><span class="big num">${int(kIn)}</span><span class="num" style="color:var(--muted)">/ ${int(goal)} kcal</span></div>
-      <div class="meter ${kIn>goal?"over":""}"><span style="width:${Math.min(100,kIn/goal*100).toFixed(1)}%"></span></div>
-      <div class="row" style="font-size:.88rem;color:var(--muted)"><span>${kIn>goal?`${int(kIn-goal)} kcal au-dessus`:`Reste ${int(goal-kIn)} kcal`}</span><span>${burn?`${int(burn)} kcal brûlées en sport`:""}</span></div></div>`
-    : `<div class="kcal"><div class="row"><span class="big num">${int(kIn)} kcal</span></div><div class="note">Fixe un objectif de calories dans Réglages pour voir ta jauge.</div></div>`;
+  const over = kIn > goal;
+  const kcalCard = goal ? `<div class="budget ${over?"over":""}">
+      <div class="budget-lead">${over?"Budget dépassé de":"Il te reste"}</div>
+      <div class="budget-big num">${int(Math.abs(goal-kIn))}<small> kcal</small></div>
+      <div class="budget-sub">${over?"Pas grave : bouge un peu plus aujourd'hui et reprends ton budget normal demain.":"à manger aujourd'hui pour rester dans ton budget."}</div>
+      <div class="meter ${over?"over":""}"><span style="width:${Math.min(100,kIn/goal*100).toFixed(1)}%"></span></div>
+      <div class="row" style="display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-top:6px"><span>Mangé : ${int(kIn)} kcal</span><span>Budget : ${int(goal)} kcal</span></div></div>`
+    : `<div class="note" style="margin:0 0 10px">Pour savoir combien manger chaque jour, l'appli doit connaître ton sexe, ton âge et ta taille.</div><button class="btn block" type="button" data-act="profile-sheet">Calculer mon budget</button>`;
   const wk = weekSummary();
+  const balanceCard = viewBalance(pace);
   const installCard = isStandalone() ? "" : `<div class="card install"><h2 style="margin:0">Installe l'appli sur ton iPhone</h2><p>Dans Safari, touche <b>Partager</b> (le carré avec la flèche), puis <b>Sur l'écran d'accueil</b>. Ensuite, ouvre-la depuis son icône.</p></div>`;
   return `${installCard}
   <div id="coach-slot"></div>
@@ -404,26 +507,79 @@ function viewHome(){
     <div class="barlbl num"><span>−${kg(Math.max(0,lost))} kg perdus</span><span>objectif −${kg(toLose,0)} kg</span></div>
   </div>
   <div class="card">
-    <h2>Mon poids ${pill}</h2>
+    <h2><span>Mon poids</span><span>${pill}${help("status")}</span></h2>
     <div class="stats">
-      <div class="stat"><div class="l">Actuel</div><div class="v num">${kg(cur)}<small> kg</small></div></div>
-      <div class="stat"><div class="l">Reste</div><div class="v num">${kg(Math.max(0,remain))}<small> kg</small></div></div>
-      <div class="stat"><div class="l">Rythme</div><div class="v num">${remain>0?kg(pace):"0"}<small> kg/sem</small></div></div>
+      <div class="stat"><div class="l">Actuel${help("actuel")}</div><div class="v num">${kg(cur)}<small> kg</small></div></div>
+      <div class="stat"><div class="l">Reste${help("reste")}</div><div class="v num">${kg(Math.max(0,remain))}<small> kg</small></div></div>
+      <div class="stat"><div class="l">Rythme${help("rythme")}</div><div class="v num">${remain>0?kg(pace):"0"}<small> kg/sem</small></div></div>
     </div>
     <div class="note">${remain>0?`Pour arriver à ${kg(p.goalWeight)} kg le jour J, il faut perdre ${kg(pace)} kg par semaine en moyenne. Aujourd'hui, la courbe idéale est à ${kg(tgt)} kg.`:"Bravo ! Il ne reste plus qu'à garder le cap."}</div>
     ${pace > 1.2 && remain > 0 ? `<div class="note" style="color:var(--warn)">Ce rythme est soutenu. Mieux vaut viser 0,5 à 1 kg par semaine pour tenir sur la durée.</div>` : ""}
     <div style="margin-top:12px"><button class="btn block ${weighedToday?"ghost":""}" type="button" data-act="add-weight">${weighedToday?`Pesé aujourd'hui : ${kg(last.kg)} kg · Modifier`:"Noter mon poids du jour"}</button></div>
   </div>
-  <div class="card"><h2>Aujourd'hui <small>${steps?int(steps)+" pas":""}</small></h2>${kcalCard}
+  <div class="card"><h2><span>Mon budget calories${help("kcal")}</span><small>${steps?int(steps)+" pas":""}</small></h2>${kcalCard}
     <div class="btnrow" style="margin-top:12px"><button class="btn ghost small" type="button" data-act="add-meal" data-meal="${currentMealSlot()}" data-date="${t}">+ Repas</button><button class="btn ghost small" type="button" data-act="add-workout">+ Séance de sport</button></div>
   </div>
+  ${balanceCard}
   <div class="card"><h2>Ces 7 derniers jours</h2>
     <div class="stats">
-      <div class="stat"><div class="l">Calories/jour</div><div class="v num">${wk.kcalAvg!=null?int(wk.kcalAvg):"–"}</div></div>
+      <div class="stat"><div class="l">Mangé/jour</div><div class="v num">${wk.kcalAvg!=null?int(wk.kcalAvg):"–"}<small>${wk.kcalAvg!=null?" kcal":""}</small></div></div>
       <div class="stat"><div class="l">Séances</div><div class="v num">${wk.sessions}<small> · ${int(wk.minutes)} min</small></div></div>
-      <div class="stat"><div class="l">Variation</div><div class="v num">${wk.delta==null?"–":(wk.delta>0?"+":"")+kg(wk.delta)}<small>${wk.delta==null?"":" kg"}</small></div></div>
+      <div class="stat"><div class="l">Poids${help("variation")}</div><div class="v num">${wk.delta==null?"–":(wk.delta>0?"+":"")+kg(wk.delta)}<small>${wk.delta==null?"":" kg"}</small></div></div>
     </div>
   </div>`;
+}
+function viewBalance(pace){
+  const t = todayIso(), b = dayBalance(t);
+  if (!b) return `<div class="card"><h2>Bilan calorique</h2>
+    <p class="note" style="margin:0 0 12px">Pour savoir si tu es en déficit, l'appli doit estimer ce que ton corps dépense. Il lui faut ton sexe, ton âge et ta taille.</p>
+    <button class="btn block" type="button" data-act="profile-sheet">Compléter en 10 secondes</button></div>`;
+  const def = -b.bal, isDef = def >= 0;
+  const max = Math.max(b.inK, b.out, 1);
+  const hour = new Date().getHours();
+  const w = weekBalance();
+  const verdict = !b.logged ? `<div class="verdict">Note tes repas et boissons pour savoir si tu maigris aujourd'hui.</div>`
+    : !isDef ? `<div class="verdict bad">⚠️ Tu as mangé plus que ce que ton corps brûle : aujourd'hui, tu ne perds pas de poids.</div>`
+    : def > 1200 ? `<div class="verdict warn">Tu brûles beaucoup plus que tu ne manges. Si la journée est finie, c'est trop peu mangé : ce n'est pas tenable longtemps.</div>`
+    : `<div class="verdict good">👍 Tu brûles plus que tu ne manges : tu es en train de maigrir.</div>`;
+  const pill = "";
+  const weekLine = w ? `<div class="bal-week"><b>Sur ${w.days>1?`les ${w.days} derniers jours`:"le dernier jour"}${help("semaine")} :</b> ${w.avg<=0?`déficit moyen de ${int(-w.avg)} kcal/jour, soit environ <b>${kg(Math.max(0,w.kgWeek))} kg perdu par semaine</b>`:`surplus moyen de ${int(w.avg)} kcal/jour`}${pace>0?` · il te faut ${kg(pace)} kg/sem pour l'objectif`:""}.</div>` : "";
+  return `<div class="card bal"><h2><span>Est-ce que je maigris ?${help("bilan")}</span>${pill}</h2>
+    ${verdict}
+    <div class="bal-bars">
+      <div class="bal-row"><span>J'ai mangé</span><span class="bar"><i style="width:${(b.inK/max*100).toFixed(1)}%;background:var(--accent)"></i></span><b class="num">${int(b.inK)}</b></div>
+      <div class="bal-row"><span>J'ai brûlé</span><span class="bar"><i style="width:${(b.out/max*100).toFixed(1)}%;background:var(--good)"></i></span><b class="num">${int(b.out)}</b></div>
+    </div>
+    ${b.logged?`<div class="bal-big"><span class="num ${isDef?"good":"bad"}">${isDef?"−":"+"}${int(Math.abs(b.bal))}</span><small>kcal ${isDef?"en moins (déficit)":"en trop (surplus)"}</small></div>`:""}
+    <ul class="bal-detail">
+      <li><span>Ton corps au repos + la vie de tous les jours${help("base")}</span><span class="num">${int(b.base)}</span></li>
+      <li><span>Tes pas${b.steps?` (${int(b.steps)})`:" (non notés)"}${help("pas")}</span><span class="num">${int(b.stepK)}</span></li>
+      <li><span>Ton sport${help("sport")}</span><span class="num">${int(b.sport)}</span></li>
+    </ul>
+    ${b.logged && isDef ? `<div class="note" style="margin-top:6px">Ce déficit correspond à environ ${int(def/7.7)} g de graisse.</div>` : ""}
+    ${hour < 20 ? `<div class="note">La dépense est calculée sur la journée entière : le bilan se précise au fil des repas.</div>` : ""}
+    ${weekLine}
+    <details class="bal-how"><summary>Comment c'est calculé ?</summary><p>Métabolisme de base selon la formule de Mifflin-St Jeor (ton poids, ta taille, ton âge, ton sexe), multiplié par 1,2 pour la vie quotidienne. On ajoute tes pas au-delà de 3 000 par jour, puis ton sport : les calories que tu notes, ou sinon une estimation selon l'activité, la durée et ton poids. 7 700 kcal de déficit correspondent à environ 1 kg. Ce sont des estimations : ta courbe de poids reste la meilleure référence.</p></details>
+  </div>`;
+}
+function profileSheet(){
+  const p = state.profile;
+  openSheet("Mon profil", `<div class="grid2">
+      <div class="field"><label for="p-sex">Sexe</label><select id="p-sex" name="sex"><option value="">–</option><option value="f" ${p.sex==="f"?"selected":""}>Femme</option><option value="h" ${p.sex==="h"?"selected":""}>Homme</option></select></div>
+      <div class="field"><label for="p-age">Âge</label><input id="p-age" name="age" inputmode="numeric" value="${p.age?esc(p.age):""}"></div></div>
+    <div class="field"><label for="p-h">Taille (cm)</label><input id="p-h" name="height" inputmode="numeric" placeholder="ex. 172" value="${p.height?esc(p.height):""}"></div>
+    <div class="field"><label for="p-act">Au quotidien, tu es plutôt…</label><select id="p-act" name="activity">${ACTIVITY.map(([v,l])=>`<option value="${v}" ${String(p.activity||"1.375")===v?"selected":""}>${l}</option>`).join("")}</select></div>`,
+  d => {
+    const age = num(d.age), h = num(d.height);
+    if (!d.sex) return "Choisis ton sexe (il change le calcul du métabolisme).";
+    if (!(age>=14 && age<100)) return "Indique ton âge.";
+    if (!(h>=120 && h<230)) return "Indique ta taille en centimètres.";
+    Object.assign(p, {sex:d.sex, age:Math.round(age), height:Math.round(h)});
+    if (d.activity) p.activity = d.activity;
+    const plan = kcalPlan(p);
+    if (plan && !p.kcalGoal) p.kcalGoal = plan.target;
+    save(plan ? `Ton budget : ${int(p.kcalGoal)} kcal par jour` : "Profil enregistré"); render();
+  });
 }
 function weekSummary(){
   const t = todayIso(); let kc = 0, kd = 0;
@@ -444,7 +600,7 @@ function viewWeight(){
     const prev = arr[i+1]; const d = prev ? x.kg - prev.kg : null;
     return `<div class="item"><div class="main"><div class="t">${esc(dayLabel(x.date))}</div><div class="m">${d==null?"première pesée":(d>0?"+":"")+kg(d)+" kg"}</div></div><div class="v">${kg(x.kg)} kg</div><button class="del" type="button" data-act="del" data-kind="weights" data-id="${esc(x.id)}" aria-label="Supprimer">✕</button></div>`;
   }).join("");
-  return `<div class="card"><h2>Ma courbe <small>${a7!=null?`moyenne 7 j : ${kg(a7)} kg`:""}</small></h2>
+  return `<div class="card"><h2><span>Ma courbe${help("courbe")}</span><small>${a7!=null?`moyenne 7 j : ${kg(a7)} kg`:""}</small></h2>
     <div class="chart">${weightChart()}</div>
     <div class="legend"><span><i style="background:var(--accent)"></i>Mes pesées</span><span><i style="background:var(--muted);opacity:.7"></i>Trajectoire vers ${kg(p.goalWeight)} kg</span></div>
   </div>
@@ -508,7 +664,7 @@ function viewSport(){
   const t = todayIso(), steps = state.steps[t] || "";
   const list = [...state.workouts].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,40);
   const wk = weekSummary();
-  return `<div class="card"><h2>Pas d'aujourd'hui</h2>
+  return `<div class="card"><h2><span>Pas d'aujourd'hui${help("pasjour")}</span></h2>
     <form id="steps-form" class="btnrow" style="align-items:center" novalidate><input id="steps" name="steps" inputmode="numeric" placeholder="ex. 8000" value="${esc(steps)}" style="flex:1;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px;font-size:16px;min-height:48px;min-width:0"><button class="btn" type="submit" style="flex:none">Enregistrer</button></form>
     <div class="note">Tu trouves ce chiffre dans l'app Santé de ton iPhone.</div></div>
   <div class="card"><h2>Cette semaine</h2><div class="stats">
@@ -516,7 +672,7 @@ function viewSport(){
     <div class="stat"><div class="l">Minutes</div><div class="v num">${int(wk.minutes)}</div></div>
     <div class="stat"><div class="l">Pas/jour</div><div class="v num">${avgSteps()}</div></div></div></div>
   <button class="btn block" type="button" data-act="add-workout" style="margin-bottom:12px">Ajouter une séance</button>
-  <div class="card"><h2>Mes séances</h2>${list.map(w=>`<div class="item"><div class="main"><div class="t">${esc(w.type)}</div><div class="m">${esc(dayLabel(w.date))} · ${int(w.minutes)} min${w.kcal?` · ${int(w.kcal)} kcal`:""}</div></div><button class="del" type="button" data-act="del" data-kind="workouts" data-id="${esc(w.id)}" aria-label="Supprimer">✕</button></div>`).join("") || `<div class="empty">Aucune séance notée. Même 20 minutes de marche, ça compte !</div>`}</div>`;
+  <div class="card"><h2>Mes séances</h2>${list.map(w=>`<div class="item"><div class="main"><div class="t">${esc(w.type)}</div><div class="m">${esc(dayLabel(w.date))} · ${int(w.minutes)} min · ${w.kcal>0?`${int(w.kcal)} kcal`:`≈ ${int(workoutEstimate(w))} kcal (estimé)`}</div></div><button class="del" type="button" data-act="del" data-kind="workouts" data-id="${esc(w.id)}" aria-label="Supprimer">✕</button></div>`).join("") || `<div class="empty">Aucune séance notée. Même 20 minutes de marche, ça compte !</div>`}</div>`;
 }
 function avgSteps(){ const t = todayIso(); let s = 0, n = 0; for (let i=0;i<7;i++){ const v = state.steps[addDays(t,-i)]; if (v){ s+=v; n++; } } return n ? int(s/n) : "–"; }
 
@@ -531,7 +687,7 @@ function viewSettings(){
     </div>
     <div class="field"><label for="g-sdate">Date de départ</label><input id="g-sdate" name="startDate" type="date" value="${esc(p.startDate)}"></div>
   </div>
-  <div class="card"><h2>Calories</h2>
+  <div class="card"><h2><span>Mon budget calories${help("kcal")}</span></h2>
     <div class="field"><label for="g-kcal">Objectif par jour (kcal)</label><input id="g-kcal" name="kcalGoal" inputmode="numeric" placeholder="ex. 1800" value="${p.kcalGoal?esc(p.kcalGoal):""}"></div>
     <div class="note" style="margin:-4px 0 12px">Pas d'idée ? Remplis les infos ci-dessous pour une estimation.</div>
     <div class="grid2">
@@ -542,7 +698,12 @@ function viewSettings(){
       <div class="field"><label for="g-h">Taille (cm)</label><input id="g-h" name="height" inputmode="numeric" value="${p.height?esc(p.height):""}"></div>
       <div class="field"><label for="g-act">Activité</label><select id="g-act" name="activity">${ACTIVITY.map(([v,l])=>`<option value="${v}" ${String(p.activity||"1.375")===v?"selected":""}>${l}</option>`).join("")}</select></div>
     </div>
-    ${sug?`<div class="pill neutral" style="margin-bottom:10px">Estimation : environ ${int(sug)} kcal/jour</div><div class="note" style="margin:0 0 12px">Calculée avec la formule de Mifflin-St Jeor, moins 750 kcal pour perdre environ 0,7 kg par semaine. C'est une estimation : ajuste selon tes résultats.</div><button class="btn ghost small" type="button" data-act="use-suggest" data-v="${sug}" style="margin-bottom:6px">Utiliser ${int(sug)} kcal</button>`:""}
+    ${(() => { const pl = kcalPlan(p); return pl ? `<div class="explain">
+      <p>🔥 Ton corps brûle environ <b>${int(pl.burn)} kcal</b> par jour.</p>
+      <p>🍽️ Pour maigrir, mange <b>environ ${int(pl.target)} kcal</b> par jour : c'est ton budget conseillé.</p>
+      <p>📉 Résultat attendu : environ <b>${kg(pl.kgWeek)} kg perdu par semaine</b>.</p>
+      <p class="note" style="margin:6px 0 0">Manger moins que le budget fait maigrir plus vite, mais on a faim et on craque plus souvent. Manger plus ralentit la perte. Si ton poids ne baisse pas après 2 semaines, baisse le budget de 150 kcal.</p>
+    </div>${Number(p.kcalGoal)!==pl.target?`<button class="btn ghost small" type="button" data-act="use-suggest" data-v="${pl.target}" style="margin-bottom:6px">Utiliser ${int(pl.target)} kcal</button>`:""}` : ""; })()}
   </div>
   <div class="err" id="set-err"></div>
   <button class="btn block" type="submit" style="margin-bottom:12px">Enregistrer</button>
@@ -589,7 +750,7 @@ function sheetMeal(slot, date){
   openSheet(label, `<div id="photo-btn"><div class="photo-row">
       <button class="photo-btn" type="button" data-pick="photo-cam"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>Prendre une photo</button>
       <button class="photo-btn" type="button" data-pick="photo-lib"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Importer une photo</button>
-    </div><div class="photo-hint">L'IA estime les calories de ton assiette</div></div>
+    </div><div class="photo-hint">L'IA estime les calories de ton assiette${help("photo")}</div></div>
     <input type="file" id="photo-cam" accept="image/*" capture="environment" hidden>
     <input type="file" id="photo-lib" accept="image/*" hidden>
     <div id="photo-res"></div>
@@ -643,7 +804,8 @@ function sheetMeal(slot, date){
 function sheetWorkout(){
   openSheet("Séance de sport", `<div class="field"><label for="x-type">Activité</label><select id="x-type" name="type">${SPORTS.map(s=>`<option>${s}</option>`).join("")}</select></div>
     <div class="grid2"><div class="field"><label for="x-min">Durée (min)</label><input id="x-min" name="minutes" inputmode="numeric" required placeholder="ex. 45"></div>
-    <div class="field"><label for="x-kcal">Calories brûlées</label><input id="x-kcal" name="kcal" inputmode="numeric" placeholder="facultatif"></div></div>
+    <div class="field"><label for="x-kcal">Calories brûlées</label><input id="x-kcal" name="kcal" inputmode="numeric" placeholder="calculées"></div></div>
+    <div class="note" id="x-est" style="margin:-4px 0 12px">Laisse vide : l'appli estime selon l'activité, la durée et ton poids. Si ta montre donne un chiffre, mets-le.</div>
     <div class="field"><label for="x-date">Date</label><input id="x-date" name="date" type="date" max="${todayIso()}" value="${todayIso()}"></div>`,
   d => {
     const m = num(d.minutes); if (!(m>0 && m<1000)) return "Indique la durée en minutes.";
@@ -706,6 +868,8 @@ document.addEventListener("click", e => {
     const k = b.dataset.kind; state[k] = state[k].filter(x=>x.id!==b.dataset.id); save("Supprimé"); render();
   }
   else if (act === "coach-refresh") coach.show(true);
+  else if (act === "profile-sheet") profileSheet();
+  else if (act === "help") infoSheet(b.dataset.k);
   else if (act === "quick-drink"){
     state.meals.push({id:uid(), date:b.dataset.date || todayIso(), slot:"boisson", name:b.dataset.name, kcal:Number(b.dataset.kcal)||0});
     save(b.dataset.name === "Eau" ? "Verre d'eau ajouté 💧" : b.dataset.name + " ajouté"); render();
@@ -743,10 +907,15 @@ $("import-file").addEventListener("change", e => {
   r.readAsText(f);
 });
 
-window.addEventListener("pageshow", render);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+// Un point IA frais à chaque ouverture de l'appli (et au retour après 20 minutes).
+let hiddenAt = 0;
+window.addEventListener("pageshow", e => { render(); if (e.persisted) coach.launch(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  render(); if (hiddenAt && Date.now() - hiddenAt > 20*60e3) coach.launch();
+});
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(()=>{});
-render();
+if (state.profile) coach.launch(); else render();
 })();
 </script>
 </body>
