@@ -8,7 +8,14 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 
+const Anthropic = require("@anthropic-ai/sdk");
+
 const PORT = process.env.PORT || 3000;
+// Clé de l'API Claude : variable ANTHROPIC_API_KEY sur Render. Sans elle, l'appli marche mais sans IA.
+const ai = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
+const MODEL = "claude-opus-5-5";
+const DAILY_AI_LIMIT = Number(process.env.AI_DAILY_LIMIT || 60); // garde-fou sur le coût
+let aiDay = "", aiCount = 0;
 const PASSWORD = process.env.APP_PASSWORD || "";
 const SECRET = crypto.createHash("sha256").update("cap-mariage:" + PASSWORD + ":" + (process.env.SESSION_SECRET || "")).digest();
 const COOKIE = "cm_session";
@@ -84,6 +91,126 @@ button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:14px;bac
   <button type="submit">Ouvrir</button>
 </form></body></html>`;
 }
+/* ---------- IA (Claude) ---------- */
+const MEAL_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["is_food", "name", "kcal", "items", "confidence", "note"],
+  properties: {
+    is_food: { type: "boolean" },
+    name: { type: "string" },
+    kcal: { type: "integer" },
+    items: {
+      type: "array",
+      items: { type: "object", additionalProperties: false, required: ["name", "kcal"], properties: { name: { type: "string" }, kcal: { type: "integer" } } },
+    },
+    confidence: { type: "string", enum: ["faible", "moyenne", "bonne"] },
+    note: { type: "string" },
+  },
+};
+const COACH_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["title", "message", "tone"],
+  properties: {
+    title: { type: "string" },
+    message: { type: "string" },
+    tone: { type: "string", enum: ["bravo", "conseil", "attention"] },
+  },
+};
+
+const MEAL_PROMPT = `Tu es nutritionniste. Estime les calories du repas visible sur la photo.
+- Identifie chaque aliment et estime sa portion d'après ce que tu vois (taille de l'assiette, des couverts, de l'emballage).
+- Donne un total réaliste en kcal pour ce qui est dans l'assiette, pas pour une portion « type ».
+- "name" : un nom court et naturel du plat, en français (ex. « Poulet, riz et haricots verts »).
+- "items" : le détail par aliment, en français, avec les kcal de chacun ; la somme doit faire "kcal".
+- "confidence" : "bonne" si les aliments et portions sont clairs, "faible" si la photo est floue, partielle ou ambiguë (sauces, fritures, quantités cachées).
+- "note" : une phrase courte, utile pour corriger l'estimation (ex. « La sauce peut ajouter 100 à 150 kcal. »). Pas de morale.
+- Si la photo ne montre pas de nourriture, mets is_food à false, kcal à 0, items vide et explique dans note.`;
+
+const COACH_PROMPT = `Tu es le coach bienveillant d'une personne qui veut perdre du poids avant son mariage.
+On te donne les données de sa journée et de sa progression. Écris UNE suggestion pour la suite de sa journée, en français, en la tutoyant.
+- Base-toi sur les données : heure qu'il est, calories déjà mangées vs objectif, repas notés ou non, sport et pas, tendance du poids, avance ou retard sur l'objectif, jours restants.
+- Sois concret et actionnable maintenant (ex. une idée de dîner qui tient dans les calories restantes, une marche de 20 minutes si peu de pas, boire de l'eau, se peser demain matin).
+- Si tout va bien, félicite brièvement et donne un petit conseil pour garder le cap.
+- Pas de culpabilisation, pas de régime extrême : ne propose jamais de manger moins de 1200 kcal sur la journée ni de sauter des repas.
+- "title" : 2 à 6 mots. "message" : 1 à 3 phrases, 280 caractères au maximum.
+- "tone" : "bravo" si c'est surtout une félicitation, "attention" si quelque chose demande vraiment de l'attention (gros dépassement, retard important), sinon "conseil".`;
+
+function aiAllowed() {
+  const d = new Date().toISOString().slice(0, 10);
+  if (d !== aiDay) { aiDay = d; aiCount = 0; }
+  if (aiCount >= DAILY_AI_LIMIT) return false;
+  aiCount++;
+  return true;
+}
+
+async function askClaude(content, system, schema) {
+  const params = {
+    model: MODEL,
+    max_tokens: 16000,
+    output_config: { effort: "high", format: { type: "json_schema", schema } },
+    system,
+    messages: [{ role: "user", content }],
+  };
+  let response;
+  try {
+    // Repli automatique sur un autre modèle si celui-ci décline la demande.
+    response = await ai.beta.messages.create({ ...params, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" });
+  } catch (e) {
+    if (!(e instanceof Anthropic.BadRequestError)) throw e;
+    console.error("IA : repli refusé, nouvel essai sans repli :", e.message);
+    response = await ai.messages.create(params);
+  }
+  if (response.stop_reason === "refusal") throw Object.assign(new Error("refus"), { code: "refusal" });
+  if (response.stop_reason === "max_tokens") throw Object.assign(new Error("réponse coupée"), { code: "truncated" });
+  const text = response.content.filter(b => b.type === "text").map(b => b.text).join("");
+  return JSON.parse(text);
+}
+
+function readJson(req, limit) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on("data", c => { size += c.length; if (size > limit) { reject(Object.assign(new Error("trop gros"), { code: "too_large" })); req.destroy(); } else chunks.push(c); });
+    req.on("end", () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString("utf8"))); } catch { reject(Object.assign(new Error("json"), { code: "bad_json" })); } });
+    req.on("error", reject);
+  });
+}
+
+function sendJson(res, status, obj) {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...SECURITY });
+  res.end(JSON.stringify(obj));
+}
+
+async function handleAi(req, res, kind) {
+  if (!ai) return sendJson(res, 503, { error: "L'IA n'est pas encore branchée : ajoute la clé ANTHROPIC_API_KEY sur Render." });
+  let body;
+  try { body = await readJson(req, kind === "meal" ? 8 * 1024 * 1024 : 64 * 1024); }
+  catch (e) { return sendJson(res, 400, { error: e.code === "too_large" ? "La photo est trop lourde." : "Requête invalide." }); }
+  if (!aiAllowed()) return sendJson(res, 429, { error: "Limite d'analyses IA atteinte pour aujourd'hui. Réessaie demain." });
+  try {
+    if (kind === "meal") {
+      const m = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(String(body.image || ""));
+      if (!m) return sendJson(res, 400, { error: "Photo illisible." });
+      const hint = String(body.hint || "").slice(0, 200);
+      const result = await askClaude([
+        { type: "image", source: { type: "base64", media_type: m[1], data: m[2] } },
+        { type: "text", text: hint ? `Précision de l'utilisateur : ${hint}` : "Estime les calories de ce repas." },
+      ], MEAL_PROMPT, MEAL_SCHEMA);
+      return sendJson(res, 200, result);
+    }
+    const summary = JSON.stringify(body.summary || {}).slice(0, 12000);
+    const result = await askClaude([{ type: "text", text: `Données (JSON) :\n${summary}` }], COACH_PROMPT, COACH_SCHEMA);
+    return sendJson(res, 200, result);
+  } catch (e) {
+    console.error("IA :", e && (e.status || e.code), e && e.message);
+    if (e instanceof Anthropic.AuthenticationError) return sendJson(res, 502, { error: "La clé ANTHROPIC_API_KEY est refusée. Vérifie-la sur Render." });
+    if (e instanceof Anthropic.RateLimitError) return sendJson(res, 503, { error: "L'IA est très demandée. Réessaie dans un instant." });
+    if (e && e.code === "refusal") return sendJson(res, 422, { error: "L'IA n'a pas pu analyser cette photo." });
+    return sendJson(res, 502, { error: "L'IA n'a pas répondu. Réessaie dans un instant." });
+  }
+}
+
 function send(res, status, body, headers = {}) {
   res.writeHead(status, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY, ...headers });
   res.end(body);
@@ -116,7 +243,15 @@ http.createServer((req, res) => {
   if (url.pathname === "/logout") {
     return send(res, 303, "", { Location: "/", "Set-Cookie": `${COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`, "Clear-Site-Data": '"cache"' });
   }
-  if (!validToken(cookies(req)[COOKIE])) return send(res, 401, loginPage(""));
+  const authed = validToken(cookies(req)[COOKIE]);
+  if (url.pathname.startsWith("/api/")) {
+    if (!authed) return sendJson(res, 401, { error: "Session expirée : rouvre l'appli et entre ton mot de passe." });
+    if (req.method === "GET" && url.pathname === "/api/status") return sendJson(res, 200, { ai: !!ai });
+    if (req.method === "POST" && url.pathname === "/api/analyze-meal") return void handleAi(req, res, "meal");
+    if (req.method === "POST" && url.pathname === "/api/coach") return void handleAi(req, res, "coach");
+    return sendJson(res, 404, { error: "Introuvable" });
+  }
+  if (!authed) return send(res, 401, loginPage(""));
   if (url.pathname === "/" || url.pathname === "/index.html") return send(res, 200, INDEX, { "X-App": "1" });
   send(res, 404, "Page introuvable");
 }).listen(PORT, () => console.log("Cap Mariage en écoute sur le port " + PORT));
