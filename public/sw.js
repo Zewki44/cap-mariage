@@ -1,6 +1,6 @@
 // Garde l'appli en cache : elle s'ouvre tout de suite, même hors connexion
 // ou pendant que le serveur gratuit de Render se réveille. La mise à jour se fait en arrière-plan.
-const CACHE = "cap-mariage-v5";
+const CACHE = "cap-mariage-v6";
 const ASSETS = ["/manifest.webmanifest", "/icon-180.png", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", e => {
