@@ -14,7 +14,7 @@ const PORT = process.env.PORT || 3000;
 // Clé de l'API Claude : variable ANTHROPIC_API_KEY sur Render. Sans elle, l'appli marche mais sans IA.
 const ai = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
 const MODEL = "claude-opus-5-5";
-const DAILY_AI_LIMIT = Number(process.env.AI_DAILY_LIMIT || 60); // garde-fou sur le coût
+const DAILY_AI_LIMIT = Number(process.env.AI_DAILY_LIMIT || 120); // garde-fou sur le coût
 let aiDay = "", aiCount = 0;
 const PASSWORD = process.env.APP_PASSWORD || "";
 const SECRET = crypto.createHash("sha256").update("cap-mariage:" + PASSWORD + ":" + (process.env.SESSION_SECRET || "")).digest();
@@ -153,13 +153,56 @@ function aiAllowed() {
   return true;
 }
 
-async function askClaude(content, system, schema) {
+const CHAT_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["reply", "changes"],
+  properties: {
+    reply: { type: "string" },
+    changes: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["field", "value", "label"],
+        properties: {
+          field: { type: "string", enum: ["kcalGoal", "goalWeight", "weddingDate", "activity", "height", "age", "sex", "note"] },
+          value: { type: "string" },
+          label: { type: "string" },
+        },
+      },
+    },
+  },
+};
+
+const CHAT_PROMPT = `Tu es le coach personnel, bienveillant et compétent, d'une personne qui veut perdre du poids avant son mariage. Tu discutes avec elle dans son appli, en français, en la tutoyant.
+Tu connais ses données (profil, journée en cours, 7 derniers jours, bilan calorique, ce qu'elle t'a déjà confié) : elles sont fournies plus bas. Utilise-les pour des réponses personnalisées et concrètes.
+
+Style :
+- Réponses courtes et claires (en général 2 à 6 phrases), des mots simples : la personne n'y connaît pas grand-chose en nutrition. Explique les termes techniques quand tu les utilises.
+- Des listes courtes seulement quand c'est vraiment utile (idées de repas, étapes). Pas de titres.
+- Bienveillant, jamais culpabilisant. Pas de régime extrême : jamais sous 1200 kcal/jour (1500 pour un homme), pas de jeûne prolongé, pas de produits miracles. Pour un problème de santé (douleur, malaise, trouble alimentaire, médicament, grossesse), conseille d'en parler à un médecin.
+
+Adapter le profil :
+- Quand la personne te donne une info qui devrait changer son profil, propose le changement dans "changes" (la personne devra le valider d'un bouton ; ne dis pas que c'est déjà fait, dis que tu le proposes).
+- Champs possibles :
+  • kcalGoal : budget calories par jour (entier, ex. "1900"). Propose-le si elle a trop faim, stagne, perd trop vite, ou le demande. Reste raisonnable : ajuste par paliers de 100 à 200 kcal.
+  • goalWeight : poids visé en kg (ex. "74.5").
+  • weddingDate : date du mariage, format AAAA-MM-JJ.
+  • activity : niveau d'activité quotidienne, exactement une de ces valeurs : "1.2" (sédentaire), "1.375" (légèrement actif), "1.55" (actif), "1.725" (très actif).
+  • height (cm, entier), age (entier), sex ("h" ou "f").
+  • note : une info durable à retenir pour la suite (goûts, allergies, horaires, contraintes, sport pratiqué, motivations…), en une phrase courte à la 3e personne (ex. "N'aime pas le poisson", "Travaille de nuit 3 fois par semaine").
+- "label" : une phrase courte qui décrit le changement pour le bouton (ex. "Budget : 1850 → 1950 kcal/jour", "Retenir : n'aime pas le poisson").
+- Ne propose pas de changement si rien de nouveau n'a été dit. Ne redemande pas une info déjà présente dans les données.
+- "changes" est une liste vide quand il n'y a rien à changer.`;
+
+async function askClaude(content, system, schema, history) {
   const params = {
     model: MODEL,
     max_tokens: 16000,
     output_config: { effort: "high", format: { type: "json_schema", schema } },
     system,
-    messages: [{ role: "user", content }],
+    messages: history || [{ role: "user", content }],
   };
   let response;
   try {
@@ -205,6 +248,16 @@ async function handleAi(req, res, kind) {
         { type: "image", source: { type: "base64", media_type: m[1], data: m[2] } },
         { type: "text", text: hint ? `Précision de l'utilisateur : ${hint}` : "Estime les calories de ce repas." },
       ], MEAL_PROMPT, MEAL_SCHEMA);
+      return sendJson(res, 200, result);
+    }
+    if (kind === "chat") {
+      const hist = (Array.isArray(body.history) ? body.history : []).slice(-16)
+        .filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.text === "string" && m.text.trim())
+        .map(m => ({ role: m.role, content: m.text.slice(0, 2000) }));
+      while (hist.length && hist[0].role !== "user") hist.shift();
+      if (!hist.length || hist[hist.length - 1].role !== "user") return sendJson(res, 400, { error: "Message vide." });
+      const data = JSON.stringify(body.summary || {}).slice(0, 16000);
+      const result = await askClaude(null, `${CHAT_PROMPT}\n\nDonnées actuelles de la personne (JSON) :\n${data}`, CHAT_SCHEMA, hist);
       return sendJson(res, 200, result);
     }
     const summary = JSON.stringify(body.summary || {}).slice(0, 12000);
@@ -257,6 +310,7 @@ http.createServer((req, res) => {
     if (req.method === "GET" && url.pathname === "/api/status") return sendJson(res, 200, { ai: !!ai });
     if (req.method === "POST" && url.pathname === "/api/analyze-meal") return void handleAi(req, res, "meal");
     if (req.method === "POST" && url.pathname === "/api/coach") return void handleAi(req, res, "coach");
+    if (req.method === "POST" && url.pathname === "/api/chat") return void handleAi(req, res, "chat");
     return sendJson(res, 404, { error: "Introuvable" });
   }
   if (!authed) return send(res, 401, loginPage(""));

@@ -119,6 +119,35 @@ header.top .date{font-size:.85rem;color:var(--muted)}
 .quick button small{font-weight:400;color:var(--muted);font-size:.7rem}
 .quick button:active{background:var(--accent-soft);border-color:var(--accent)}
 /* Bilan calorique */
+/* Chat */
+.gear{border:0;background:transparent;color:var(--muted);width:44px;height:44px;border-radius:12px;display:grid;place-items:center;margin-bottom:-6px}
+.gear svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body.on-coach{padding-bottom:calc(var(--tabbar) + env(safe-area-inset-bottom,0px) + 84px)}
+body.on-coach .toast{bottom:calc(var(--tabbar) + env(safe-area-inset-bottom,0px) + 84px)}
+.chat{display:flex;flex-direction:column;gap:10px}
+.bubble{max-width:88%;padding:10px 14px;border-radius:18px;line-height:1.5;font-size:.97rem;overflow-wrap:anywhere}
+.bubble p{margin:0 0 6px} .bubble p:last-child{margin-bottom:0}
+.bubble ul{margin:4px 0 6px;padding-left:20px} .bubble li{margin:2px 0}
+.bubble.me{align-self:flex-end;background:var(--accent);color:var(--on-accent);border-bottom-right-radius:6px}
+.bubble.ai{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:6px}
+.bubble.err-b{border-color:var(--bad);color:var(--bad)}
+.typing{display:flex;gap:5px;padding:14px 16px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);opacity:.5}
+@media (prefers-reduced-motion:no-preference){.typing i{animation:blink 1.2s infinite}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}@keyframes blink{50%{opacity:1}}}
+.chg{margin-top:10px;background:var(--accent-soft);border-radius:12px;padding:10px 12px}
+.chg-l{font-weight:600;font-size:.92rem;margin-bottom:8px}
+.chg-b{display:flex;gap:8px} .chg-b .btn{flex:1}
+.chg-s{font-size:.85rem;color:var(--muted)}
+.chg.applied{background:var(--good-soft)} .chg.applied .chg-s{color:var(--good);font-weight:600}
+.chg.applied .chg-l,.chg.ignored .chg-l,.chg.invalid .chg-l{margin-bottom:2px}
+.ideas{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.ideas button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 12px;font-size:.88rem;color:var(--accent);font-weight:500}
+#chatbar{position:fixed;left:0;right:0;bottom:calc(var(--tabbar) + env(safe-area-inset-bottom,0px));z-index:19;display:flex;gap:8px;align-items:flex-end;
+  padding:10px max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px));background:var(--bg);border-top:1px solid var(--line)}
+#chatbar textarea{flex:1;min-width:0;resize:none;border:1px solid var(--line);background:var(--surface);border-radius:20px;padding:11px 14px;font-size:16px;line-height:1.35;max-height:140px;font-family:inherit;color:inherit}
+#chatbar button{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center}
+#chatbar button:disabled{opacity:.45}
+#chatbar svg{width:20px;height:20px;fill:currentColor}
 #home-day{margin:4px 0 10px;scroll-margin-top:calc(env(safe-area-inset-top,0px) + 8px)}
 .back-today{display:block;margin:-4px auto 10px;border:0;background:transparent;color:var(--accent);font-weight:600;font-size:.88rem;padding:6px 10px}
 .verdict{font-weight:600;font-size:1rem;line-height:1.4;padding:10px 12px;border-radius:12px;background:var(--surface-2);margin-bottom:12px}
@@ -218,6 +247,7 @@ nav.tabbar button[aria-selected="true"]{color:var(--accent);font-weight:600}
 <div class="wrap">
   <header class="top">
     <div><h1 id="page-title">Cap Mariage</h1><div class="date" id="today-lbl"></div></div>
+    <button class="gear" type="button" id="gear" data-tab="reglages" aria-label="Réglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </header>
   <main id="view"></main>
 </div>
@@ -227,9 +257,13 @@ nav.tabbar button[aria-selected="true"]{color:var(--accent);font-weight:600}
   <button role="tab" data-tab="poids" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 9a5 5 0 0 1 8 0M12 9l1.5-2"/></svg>Poids</button>
   <button role="tab" data-tab="repas" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 0-3 2-3 5s1 4 3 4v9"/></svg>Repas</button>
   <button role="tab" data-tab="sport" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M4 9l5-5M15 20l5-5M2.5 10.5l3 3M10.5 2.5l3 3M10.5 18.5l3 3M18.5 10.5l3 3"/></svg>Sport</button>
-  <button role="tab" data-tab="reglages" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages</button>
+  <button role="tab" data-tab="coach" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/><path d="M9 11.5h.01M12 11.5h.01M15 11.5h.01" stroke-width="2.6"/></svg>Coach</button>
 </nav>
 
+<form id="chatbar" hidden novalidate>
+  <textarea id="chat-input" rows="1" maxlength="1000" placeholder="Pose ta question à ton coach…" aria-label="Message au coach"></textarea>
+  <button type="submit" id="chat-send" aria-label="Envoyer"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button>
+</form>
 <div id="sheet-root"></div>
 <input type="file" id="import-file" accept="application/json,.json" hidden>
 
@@ -238,7 +272,7 @@ nav.tabbar button[aria-selected="true"]{color:var(--accent);font-weight:600}
 "use strict";
 const KEY = "cap-mariage-v1";
 const MEALS = [["petitdej","Petit-déj"],["dejeuner","Déjeuner"],["diner","Dîner"],["collation","Collation"],["boisson","Boissons"]];
-const DRINKS = [["Eau",0,"💧"],["Café",5,"☕"],["Café au lait",45,"☕"],["Thé",2,"🍵"],["Soda 33 cl",140,"🥤"],["Soda zéro 33 cl",1,"🥤"],["Jus d'orange 25 cl",110,"🍊"],["Verre de vin",85,"🍷"],["Bière 25 cl",105,"🍺"]];
+const DRINKS = [["Eau",0,"💧"],["Eau + sirop",50,"🧃"],["Café",5,"☕"],["Café au lait",45,"☕"],["Thé",2,"🍵"],["Soda 33 cl",140,"🥤"],["Soda zéro 33 cl",1,"🥤"],["Jus d'orange 25 cl",110,"🍊"],["Verre de vin",85,"🍷"],["Bière 25 cl",105,"🍺"]];
 const SPORTS = ["Marche","Marche inclinée","Course","Vélo","Musculation","Natation","Fitness / cours","Danse","Autre"];
 const ACTIVITY = [["1.2","Sédentaire (bureau, peu de marche)"],["1.375","Légèrement actif (sport 1 à 3 fois/sem.)"],["1.55","Actif (sport 3 à 5 fois/sem.)"],["1.725","Très actif (sport presque tous les jours)"]];
 
@@ -338,11 +372,85 @@ function render(){
   $("tabbar").hidden = !state.profile;
   const v = $("view");
   if (!state.profile){ $("page-title").textContent = "Cap Mariage"; v.innerHTML = viewSetup(); return; }
-  const titles = {accueil:"Cap Mariage", poids:"Poids", repas:"Repas", sport:"Sport", reglages:"Réglages"};
+  const titles = {accueil:"Cap Mariage", poids:"Poids", repas:"Repas", sport:"Sport", reglages:"Réglages", coach:"Mon coach"};
+  document.body.classList.toggle("on-coach", tab === "coach");
+  $("gear").hidden = !state.profile;
+  if (tab === "coach"){ $("page-title").textContent = titles.coach; viewCoach(); return; }
+  chatBar(false);
   $("page-title").textContent = titles[tab];
   v.innerHTML = tab==="accueil" ? viewHome() : tab==="poids" ? viewWeight() : tab==="repas" ? viewMeals() : tab==="sport" ? viewSport() : viewSettings();
   if (tab === "accueil") coach.show(false);
 }
+
+/* ---------- Chat avec le coach ---------- */
+const CHAT_KEY = "cap-mariage-chat";
+let chat = []; try { chat = JSON.parse(localStorage.getItem(CHAT_KEY)) || []; } catch {}
+let chatBusy = false;
+function saveChat(){ try { localStorage.setItem(CHAT_KEY, JSON.stringify(chat.slice(-60))); } catch {} }
+const CHAT_IDEAS = ["Qu'est-ce que je peux manger ce soir ?", "Pourquoi je ne perds pas plus vite ?", "J'ai toujours faim le soir, que faire ?", "Quel sport me conseilles-tu ?", "Je n'aime pas le poisson", "Je travaille de nuit"];
+const ACT_LABEL = {"1.2":"sédentaire","1.375":"légèrement actif","1.55":"actif","1.725":"très actif"};
+function fmtText(t){ // texte du coach → HTML sûr : paragraphes, listes « - », **gras**
+  const lines = esc(t).split(/\n/); let html = "", inList = false;
+  for (const raw of lines){
+    const l = raw.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+    const m = /^\s*(?:[-•*]|\d+[.)])\s+(.*)$/.exec(l);
+    if (m){ if (!inList){ html += "<ul>"; inList = true; } html += `<li>${m[1]}</li>`; continue; }
+    if (inList){ html += "</ul>"; inList = false; }
+    if (l.trim()) html += `<p>${l}</p>`;
+  }
+  return html + (inList ? "</ul>" : "");
+}
+function viewCoach(){
+  const v = $("view");
+  const intro = `<div class="bubble ai"><p>Salut ! Je suis ton coach. Je vois tes repas, ton sport, ton poids et ton bilan. Pose-moi n'importe quelle question.</p><p>Dis-moi aussi ce qui compte pour toi (tes goûts, tes horaires, tes difficultés) : j'adapterai ton profil et mes conseils. Tu valides chaque changement.</p></div>`;
+  const msgs = chat.map((m, i) => m.role === "user"
+    ? `<div class="bubble me">${esc(m.text).replace(/\n/g,"<br>")}</div>`
+    : `<div class="bubble ai ${m.error?"err-b":""}">${m.error ? `<p>${esc(m.text)}</p><button class="btn ghost small" type="button" data-act="chat-retry">Réessayer</button>` : fmtText(m.text)}
+        ${(m.changes||[]).map((c, j) => `<div class="chg ${c.status}"><div class="chg-l">${esc(c.label)}</div>${c.status==="pending"
+          ? `<div class="chg-b"><button class="btn small" type="button" data-act="chg-apply" data-i="${i}" data-j="${j}">Appliquer</button><button class="btn ghost small" type="button" data-act="chg-ignore" data-i="${i}" data-j="${j}">Non merci</button></div>`
+          : `<div class="chg-s">${c.status==="applied"?"✓ Appliqué":c.status==="invalid"?"Valeur refusée":"Ignoré"}</div>`}</div>`).join("")}</div>`).join("");
+  const ideas = chat.length ? "" : `<div class="ideas">${CHAT_IDEAS.map(q=>`<button type="button" data-act="chat-idea" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>`;
+  const typing = chatBusy ? `<div class="bubble ai typing" aria-label="Le coach écrit"><i></i><i></i><i></i></div>` : "";
+  const clear = chat.length ? `<button class="back-today" type="button" data-act="chat-clear">Nouvelle conversation</button>` : "";
+  v.innerHTML = `<div class="chat">${clear}${intro}${msgs}${typing}${ideas}</div>`;
+  chatBar(true);
+  requestAnimationFrame(() => window.scrollTo(0, document.body.scrollHeight));
+}
+function chatBar(show){ const f = $("chatbar"); if (f) f.hidden = !show; if (show) $("chat-send").disabled = chatBusy; }
+async function sendChat(text){
+  text = (text||"").trim(); if (!text || chatBusy) return;
+  chat.push({role:"user", text}); saveChat();
+  await askCoach();
+}
+async function askCoach(){
+  chatBusy = true; if (tab === "coach") viewCoach();
+  try {
+    const hist = chat.filter(m => !m.error).map(m => ({role:m.role, text:m.text}));
+    const r = await api("/api/chat", {summary: daySummary(), history: hist});
+    chat.push({role:"assistant", text:r.reply || "", changes:(r.changes||[]).map(c => ({...c, status:"pending"}))});
+  } catch (e) {
+    chat.push({role:"assistant", text:e.message, error:true});
+  } finally {
+    chatBusy = false; saveChat(); if (tab === "coach") viewCoach();
+  }
+}
+function applyChange(c){
+  const p = state.profile, v = String(c.value).trim(), n = num(v);
+  switch (c.field){
+    case "kcalGoal": if (!(n>=1200 && n<=4500)) return false; p.kcalGoal = Math.round(n); break;
+    case "goalWeight": if (!(n>30 && n<p.startWeight)) return false; p.goalWeight = Math.round(n*10)/10; break;
+    case "weddingDate": if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v <= todayIso()) return false; p.weddingDate = v; break;
+    case "activity": if (!ACT_LABEL[v]) return false; p.activity = v; break;
+    case "height": if (!(n>=120 && n<=230)) return false; p.height = Math.round(n); break;
+    case "age": if (!(n>=14 && n<100)) return false; p.age = Math.round(n); break;
+    case "sex": if (v!=="h" && v!=="f") return false; p.sex = v; break;
+    case "note": if (!v) return false; p.notes = (p.notes||[]).filter(x => x.toLowerCase() !== v.toLowerCase()); p.notes.push(v.slice(0,160)); p.notes = p.notes.slice(-30); break;
+    default: return false;
+  }
+  return true;
+}
+$("chatbar").addEventListener("submit", e => { e.preventDefault(); const i = $("chat-input"); const t = i.value; i.value = ""; i.style.height = ""; sendChat(t); });
+$("chat-input").addEventListener("input", e => { const t = e.target; t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 140) + "px"; });
 
 /* ---------- Aide « ? » ---------- */
 const HELP = {
@@ -389,6 +497,9 @@ function daySummary(){
       courbe_ideale_aujourdhui: Math.round(targetAt(t)*10)/10, rythme_necessaire_kg_semaine: remain>0 ? Math.round(remain/Math.max(daysLeft/7,0.1)*100)/100 : 0,
       pesees_14_jours: sortedWeights().filter(w=>daysBetween(w.date,t)<14).map(w=>({date:w.date, kg:w.kg})), variation_semaine_kg: wk.delta==null?null:Math.round(wk.delta*10)/10},
     calories: {objectif_jour: p.kcalGoal || null, mangees_aujourdhui: dayKcal(t), brulees_sport_aujourdhui: dayBurn(t), moyenne_7_jours: wk.kcalAvg==null?null:Math.round(wk.kcalAvg)},
+    profil: {sexe: p.sex==="h"?"homme":p.sex==="f"?"femme":null, age: p.age||null, taille_cm: p.height||null, niveau_activite: p.activity||null,
+      budget_calories_jour: p.kcalGoal||null, date_mariage: p.weddingDate, date_depart: p.startDate},
+    ce_que_tu_sais_de_moi: p.notes || [],
     repas_aujourdhui: state.meals.filter(m=>m.date===t).map(m=>({repas:(MEALS.find(x=>x[0]===m.slot)||[0,m.slot])[1], plat:m.name, kcal:m.kcal})),
     sport: {seances_aujourdhui: state.workouts.filter(w=>w.date===t).map(w=>({activite:w.type, minutes:w.minutes, kcal:workoutKcal(w), kcal_estimees: !(w.kcal>0)})), seances_7_jours: wk.sessions, minutes_7_jours: wk.minutes,
       pas_aujourdhui: state.steps[t] || null},
@@ -721,6 +832,10 @@ function viewSettings(){
   <div class="err" id="set-err"></div>
   <button class="btn block" type="submit" style="margin-bottom:12px">Enregistrer</button>
   </form>
+  <div class="card"><h2><span>Ce que le coach sait de toi</span></h2>
+    ${(p.notes||[]).length ? (p.notes||[]).map((n,i)=>`<div class="item"><div class="main"><div class="t" style="font-weight:500">${esc(n)}</div></div><button class="del" type="button" data-act="del-note" data-i="${i}" aria-label="Oublier">✕</button></div>`).join("")
+      : `<div class="note" style="margin:0">Rien pour l'instant. Parle-lui de tes goûts, de tes horaires ou de tes contraintes dans l'onglet Coach : il s'en souviendra.</div>`}
+  </div>
   <div class="card"><h2>Sauvegarde</h2>
     <div class="note" style="margin:0 0 12px">Tes données sont gardées sur ce téléphone uniquement. Fais une sauvegarde de temps en temps pour ne rien perdre si tu changes de téléphone.</div>
     <div class="btnrow"><button class="btn ghost" type="button" data-act="export">Exporter</button><button class="btn ghost" type="button" data-act="import">Importer</button></div>
@@ -878,7 +993,7 @@ document.addEventListener("submit", e => {
 });
 
 document.addEventListener("click", e => {
-  const tb = e.target.closest("#tabbar button");
+  const tb = e.target.closest("#tabbar button, #gear");
   if (tb){ tab = tb.dataset.tab; if (tab==="repas") mealDay = todayIso(); render(); window.scrollTo(0,0); return; }
   const b = e.target.closest("[data-act]"); if (!b) return;
   const act = b.dataset.act;
@@ -899,6 +1014,19 @@ document.addEventListener("click", e => {
   else if (act === "coach-refresh") coach.show(true);
   else if (act === "profile-sheet") profileSheet();
   else if (act === "help") infoSheet(b.dataset.k);
+  else if (act === "chat-idea") sendChat(b.dataset.q);
+  else if (act === "chat-retry"){ if (chat.length && chat[chat.length-1].error) chat.pop(); askCoach(); }
+  else if (act === "chat-clear"){
+    if (!b.dataset.armed){ b.dataset.armed = "1"; b.textContent = "Touche encore pour effacer la conversation"; return; }
+    chat = []; saveChat(); viewCoach();
+  }
+  else if (act === "chg-apply" || act === "chg-ignore"){
+    const c = chat[Number(b.dataset.i)].changes[Number(b.dataset.j)];
+    if (act === "chg-ignore") c.status = "ignored";
+    else { c.status = applyChange(c) ? "applied" : "invalid"; if (c.status === "applied"){ save("Profil mis à jour"); try { localStorage.removeItem(coach.KEY); } catch {} } }
+    saveChat(); viewCoach();
+  }
+  else if (act === "del-note"){ state.profile.notes.splice(Number(b.dataset.i), 1); save("Oublié"); render(); }
   else if (act === "quick-drink"){
     state.meals.push({id:uid(), date:b.dataset.date || todayIso(), slot:"boisson", name:b.dataset.name, kcal:Number(b.dataset.kcal)||0});
     save(b.dataset.name === "Eau" ? "Verre d'eau ajouté 💧" : b.dataset.name + " ajouté"); render();
