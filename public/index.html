@@ -112,6 +112,12 @@ header.top .date{font-size:.85rem;color:var(--muted)}
 .meal-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
 .meal-h h3{font-size:1rem}
 .meal-h .sum{font-size:.85rem;color:var(--muted)}
+.quick{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;margin:0 -4px;scrollbar-width:none}
+.quick::-webkit-scrollbar{display:none}
+.quick button{flex:none;display:grid;justify-items:center;gap:1px;min-width:78px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 10px;font-size:.8rem;font-weight:600;line-height:1.2}
+.quick button span{font-size:1.25rem}
+.quick button small{font-weight:400;color:var(--muted);font-size:.7rem}
+.quick button:active{background:var(--accent-soft);border-color:var(--accent)}
 .add-inline{border:1px dashed var(--line);background:transparent;border-radius:12px;width:100%;padding:10px;color:var(--accent);font-weight:600;margin-top:6px}
 
 .field{display:grid;gap:4px;margin-bottom:12px}
@@ -197,7 +203,8 @@ nav.tabbar button[aria-selected="true"]{color:var(--accent);font-weight:600}
 (() => {
 "use strict";
 const KEY = "cap-mariage-v1";
-const MEALS = [["petitdej","Petit-déj"],["dejeuner","Déjeuner"],["diner","Dîner"],["collation","Collation"]];
+const MEALS = [["petitdej","Petit-déj"],["dejeuner","Déjeuner"],["diner","Dîner"],["collation","Collation"],["boisson","Boissons"]];
+const DRINKS = [["Eau",0,"💧"],["Café",5,"☕"],["Café au lait",45,"☕"],["Thé",2,"🍵"],["Soda 33 cl",140,"🥤"],["Soda zéro 33 cl",1,"🥤"],["Jus d'orange 25 cl",110,"🍊"],["Verre de vin",85,"🍷"],["Bière 25 cl",105,"🍺"]];
 const SPORTS = ["Marche","Marche inclinée","Course","Vélo","Musculation","Natation","Fitness / cours","Danse","Autre"];
 const ACTIVITY = [["1.2","Sédentaire (bureau, peu de marche)"],["1.375","Légèrement actif (sport 1 à 3 fois/sem.)"],["1.55","Actif (sport 3 à 5 fois/sem.)"],["1.725","Très actif (sport presque tous les jours)"]];
 
@@ -471,14 +478,23 @@ function weightChart(){
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Courbe de poids et trajectoire vers l'objectif">${g}${lbl}${todayLine}${target}${ring}${line}${dots}</svg>`;
 }
 
+function groupDrinks(items){
+  const g = new Map();
+  items.forEach(m => { const k = m.name.toLowerCase() + "|" + m.kcal; const e = g.get(k) || {ids:[], name:m.name, kcal:0, n:0}; e.ids.push(m.id); e.kcal += m.kcal||0; e.n++; g.set(k, e); });
+  return [...g.values()];
+}
 function viewMeals(){
   const d = mealDay, p = state.profile, total = dayKcal(d), goal = p.kcalGoal || 0;
   const sections = MEALS.map(([k,l]) => {
     const items = state.meals.filter(m => m.date===d && m.slot===k);
     const sum = items.reduce((s,m)=>s+(m.kcal||0),0);
-    return `<div class="card"><div class="meal-h"><h3>${l}</h3><span class="sum num">${sum?int(sum)+" kcal":""}</span></div>
-      ${items.map(m=>`<div class="item"><div class="main"><div class="t">${esc(m.name)}</div></div><div class="v">${int(m.kcal)} kcal</div><button class="del" type="button" data-act="del" data-kind="meals" data-id="${esc(m.id)}" aria-label="Supprimer">✕</button></div>`).join("")}
-      <button class="add-inline" type="button" data-act="add-meal" data-meal="${k}" data-date="${d}">+ Ajouter</button></div>`;
+    const water = k==="boisson" ? items.filter(m=>m.name==="Eau").length : 0;
+    const quick = k==="boisson" ? `<div class="quick" role="group" aria-label="Ajout rapide">${DRINKS.map(([n,kc,e])=>`<button type="button" data-act="quick-drink" data-name="${esc(n)}" data-kcal="${kc}" data-date="${d}"><span aria-hidden="true">${e}</span>${esc(n)}<small>${kc?kc+" kcal":"0 kcal"}</small></button>`).join("")}</div>` : "";
+    const rows = k==="boisson" ? groupDrinks(items) : items.map(m=>({ids:[m.id], name:m.name, kcal:m.kcal, n:1}));
+    return `<div class="card"><div class="meal-h"><h3>${l}</h3><span class="sum num">${[water?`${water} verre${water>1?"s":""} d'eau`:"", sum?int(sum)+" kcal":""].filter(Boolean).join(" · ")}</span></div>
+      ${quick}
+      ${rows.map(m=>`<div class="item"><div class="main"><div class="t">${esc(m.name)}${m.n>1?` <span class="pill neutral" style="padding:1px 8px;font-size:.75rem">×${m.n}</span>`:""}</div></div><div class="v">${int(m.kcal)} kcal</div><button class="del" type="button" data-act="del" data-kind="meals" data-id="${esc(m.ids[m.ids.length-1])}" aria-label="Retirer un">✕</button></div>`).join("")}
+      <button class="add-inline" type="button" data-act="add-meal" data-meal="${k}" data-date="${d}">+ ${k==="boisson"?"Autre boisson":"Ajouter"}</button></div>`;
   }).join("");
   return `<div class="daynav"><button type="button" data-act="day" data-delta="-1" aria-label="Jour précédent">‹</button>
     <div class="d">${esc(dayLabel(d))}<small>${parse(d).toLocaleDateString("fr-FR",{day:"numeric",month:"long"})}</small></div>
@@ -690,6 +706,10 @@ document.addEventListener("click", e => {
     const k = b.dataset.kind; state[k] = state[k].filter(x=>x.id!==b.dataset.id); save("Supprimé"); render();
   }
   else if (act === "coach-refresh") coach.show(true);
+  else if (act === "quick-drink"){
+    state.meals.push({id:uid(), date:b.dataset.date || todayIso(), slot:"boisson", name:b.dataset.name, kcal:Number(b.dataset.kcal)||0});
+    save(b.dataset.name === "Eau" ? "Verre d'eau ajouté 💧" : b.dataset.name + " ajouté"); render();
+  }
   else if (act === "export") exportData();
   else if (act === "import") $("import-file").click();
   else if (act === "reset"){
