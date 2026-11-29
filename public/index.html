@@ -158,9 +158,9 @@ nav.tabbar button[aria-selected="true"]{color:var(--accent);font-weight:600}
 @media (prefers-reduced-motion:no-preference){.skel{animation:pulse 1.2s ease-in-out infinite}@keyframes pulse{50%{opacity:.45}}}
 
 /* Photo de repas */
-.photo-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:1.5px dashed var(--accent);background:var(--accent-soft);color:var(--accent);border-radius:14px;padding:14px;font-weight:600;margin-bottom:14px;min-height:56px}
-.photo-btn span{text-align:left;line-height:1.25}
-.photo-btn small{display:block;font-weight:500;font-size:.78rem;opacity:.8}
+.photo-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.photo-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;border:1.5px dashed var(--accent);background:var(--accent-soft);color:var(--accent);border-radius:14px;padding:12px 8px;font-weight:600;font-size:.9rem;min-height:76px}
+.photo-hint{text-align:center;font-size:.8rem;color:var(--muted);margin:6px 0 14px}
 .photo-btn svg{flex:none;width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .photo-res{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:start;background:var(--surface-2);border-radius:14px;padding:10px;margin-bottom:14px}
 .photo-res img{width:84px;height:84px;object-fit:cover;border-radius:10px;display:block}
@@ -570,8 +570,12 @@ function mealHistory(){
 function sheetMeal(slot, date){
   const hist = mealHistory();
   const label = (MEALS.find(m=>m[0]===slot)||MEALS[0])[1];
-  openSheet(label, `<button class="photo-btn" type="button" id="photo-btn"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span>Prendre en photo<small>L'IA estime les calories</small></span></button>
-    <input type="file" id="photo-input" accept="image/*" hidden>
+  openSheet(label, `<div id="photo-btn"><div class="photo-row">
+      <button class="photo-btn" type="button" data-pick="photo-cam"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>Prendre une photo</button>
+      <button class="photo-btn" type="button" data-pick="photo-lib"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Importer une photo</button>
+    </div><div class="photo-hint">L'IA estime les calories de ton assiette</div></div>
+    <input type="file" id="photo-cam" accept="image/*" capture="environment" hidden>
+    <input type="file" id="photo-lib" accept="image/*" hidden>
     <div id="photo-res"></div>
     <div class="chips" role="group" aria-label="Repas">${MEALS.map(([k,l])=>`<button type="button" data-slot="${k}" aria-pressed="${k===slot}">${l}</button>`).join("")}</div>
     <input type="hidden" name="slot" value="${slot}">
@@ -591,8 +595,8 @@ function sheetMeal(slot, date){
   f.querySelectorAll(".chips button").forEach(b => b.addEventListener("click", () => {
     f.querySelectorAll(".chips button").forEach(x=>x.setAttribute("aria-pressed","false")); b.setAttribute("aria-pressed","true"); f.slot.value = b.dataset.slot;
   }));
-  $("photo-btn").addEventListener("click", () => $("photo-input").click());
-  $("photo-input").addEventListener("change", async e => {
+  document.querySelectorAll("[data-pick]").forEach(b => b.addEventListener("click", () => $(b.dataset.pick).click()));
+  const onPhoto = async e => {
     const file = e.target.files && e.target.files[0]; e.target.value = ""; if (!file) return;
     const box = $("photo-res"), btn = $("photo-btn");
     let dataUrl;
@@ -615,7 +619,9 @@ function sheetMeal(slot, date){
       box.innerHTML = `<div class="photo-res"><img src="${dataUrl}" alt=""><div><div class="r-t">Analyse impossible</div><div class="err">${esc(err.message)}</div></div></div>`;
       btn.hidden = false;
     }
-  });
+  };
+  $("photo-cam").addEventListener("change", onPhoto);
+  $("photo-lib").addEventListener("change", onPhoto);
   $("m-name").addEventListener("input", e => { const h = hist.find(m=>m.name.toLowerCase()===e.target.value.trim().toLowerCase()); if (h && !$("m-kcal").value) $("m-kcal").value = h.kcal; });
 }
 function sheetWorkout(){
