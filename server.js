@@ -196,6 +196,36 @@ Adapter le profil :
 - Ne propose pas de changement si rien de nouveau n'a été dit. Ne redemande pas une info déjà présente dans les données.
 - "changes" est une liste vide quand il n'y a rien à changer.`;
 
+const IDEAS_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["ideas"],
+  properties: {
+    ideas: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["name", "kcal", "why", "ingredients", "minutes"],
+        properties: {
+          name: { type: "string" },
+          kcal: { type: "integer" },
+          why: { type: "string" },
+          ingredients: { type: "array", items: { type: "string" } },
+          minutes: { type: "integer" },
+        },
+      },
+    },
+  },
+};
+
+const IDEAS_PROMPT = `Tu es un coach en nutrition, pratique et gourmand. Propose exactement 3 idées pour le repas demandé, en français, pour une personne qui veut perdre du poids avant son mariage.
+- Chaque idée doit tenir dans le nombre de calories visé pour ce repas (fourni), sans trop le dépasser ni être ridiculement petite. Varie les styles (une très rapide, une plus gourmande, une originale).
+- Respecte absolument ses goûts, allergies et contraintes ("ce_que_tu_sais_de_moi") et sa demande éventuelle (ex. « rapide », « végétarien », « avec ce que j'ai : … »).
+- Tiens compte de ce qu'elle a déjà mangé aujourd'hui pour équilibrer (ex. plus de légumes ou de protéines si la journée en a manqué).
+- Des plats simples, avec des ingrédients de supermarché français, des portions réalistes en grammes.
+- "name" : nom court et appétissant. "kcal" : estimation réaliste du total. "why" : une phrase sur pourquoi c'est un bon choix maintenant (rassasiant, protéines, léger…). "ingredients" : 3 à 7 éléments avec quantités (ex. "120 g de blanc de poulet"). "minutes" : temps de préparation.`;
+
 async function askClaude(content, system, schema, history) {
   const params = {
     model: MODEL,
@@ -248,6 +278,16 @@ async function handleAi(req, res, kind) {
         { type: "image", source: { type: "base64", media_type: m[1], data: m[2] } },
         { type: "text", text: hint ? `Précision de l'utilisateur : ${hint}` : "Estime les calories de ce repas." },
       ], MEAL_PROMPT, MEAL_SCHEMA);
+      return sendJson(res, 200, result);
+    }
+    if (kind === "ideas") {
+      const req_ = {
+        repas: String(body.meal || "").slice(0, 40),
+        calories_visees_pour_ce_repas: Math.max(80, Math.min(2000, Math.round(Number(body.kcal) || 500))),
+        demande: String(body.wish || "").slice(0, 300),
+      };
+      const data = JSON.stringify({ demande_du_repas: req_, donnees: body.summary || {} }).slice(0, 16000);
+      const result = await askClaude([{ type: "text", text: data }], IDEAS_PROMPT, IDEAS_SCHEMA);
       return sendJson(res, 200, result);
     }
     if (kind === "chat") {
@@ -311,6 +351,7 @@ http.createServer((req, res) => {
     if (req.method === "POST" && url.pathname === "/api/analyze-meal") return void handleAi(req, res, "meal");
     if (req.method === "POST" && url.pathname === "/api/coach") return void handleAi(req, res, "coach");
     if (req.method === "POST" && url.pathname === "/api/chat") return void handleAi(req, res, "chat");
+    if (req.method === "POST" && url.pathname === "/api/ideas") return void handleAi(req, res, "ideas");
     return sendJson(res, 404, { error: "Introuvable" });
   }
   if (!authed) return send(res, 401, loginPage(""));

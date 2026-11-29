@@ -148,6 +148,30 @@ body.on-coach .toast{bottom:calc(var(--tabbar) + env(safe-area-inset-bottom,0px)
 #chatbar button{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center}
 #chatbar button:disabled{opacity:.45}
 #chatbar svg{width:20px;height:20px;fill:currentColor}
+/* Paliers */
+.hero-ms{display:block;width:100%;text-align:left;margin-top:12px;border:0;background:rgba(255,255,255,.16);color:inherit;border-radius:10px;padding:9px 12px;font-size:.86rem}
+.ms-list{display:grid}
+.ms{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:10px 0;position:relative}
+.ms:not(:last-child)::before{content:"";position:absolute;left:13px;top:36px;bottom:-8px;width:2px;background:var(--line)}
+.ms-dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:var(--surface);display:grid;place-items:center;font-size:.85rem;font-weight:700;position:relative;z-index:1}
+.ms.done .ms-dot{background:var(--good);border-color:var(--good);color:#fff}
+.ms.done:not(:last-child)::before{background:var(--good)}
+.ms-t{font-weight:700;font-family:var(--display);font-size:1.05rem}
+.ms-t small{font-family:var(--body);font-weight:400;color:var(--muted);font-size:.82rem}
+.ms-s{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:3px}
+.ms-plan{font-size:.84rem;color:var(--muted)}
+/* Idées de repas */
+.ideas-btn{display:flex;align-items:center;gap:10px;width:100%;border:0;background:linear-gradient(135deg,var(--accent-soft),var(--surface));box-shadow:inset 0 0 0 1px var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:12px;text-align:left;color:var(--fg)}
+.ideas-btn b{display:block;font-family:var(--display);font-size:1.02rem}
+.ideas-btn small{color:var(--muted);font-size:.84rem}
+.ideas-btn .ic{font-size:1.5rem}
+.idea{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:var(--bg)}
+.idea-h{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.idea-h b{font-size:1rem}
+.idea-h span{white-space:nowrap;font-weight:700;color:var(--accent)}
+.idea p{margin:4px 0 6px;font-size:.9rem;color:var(--muted);line-height:1.45}
+.idea .ing{font-size:.84rem;color:var(--muted);margin-bottom:8px}
+.idea .btn{width:100%}
 #home-day{margin:4px 0 10px;scroll-margin-top:calc(env(safe-area-inset-top,0px) + 8px)}
 .back-today{display:block;margin:-4px auto 10px;border:0;background:transparent;color:var(--accent);font-weight:600;font-size:.88rem;padding:6px 10px}
 .verdict{font-weight:600;font-size:1rem;line-height:1.4;padding:10px 12px;border-radius:12px;background:var(--surface-2);margin-bottom:12px}
@@ -466,6 +490,8 @@ const HELP = {
   sport: ["Dépense du sport", "Si tu notes les calories données par ta montre, on les utilise. Sinon on les estime selon l'activité (marche inclinée, course, muscu…), la durée et ton poids, avec les valeurs de référence des activités physiques."],
   semaine: ["Moyenne de la semaine", "La moyenne du bilan sur les 7 jours précédents où tu as noté des repas. Multipliée par 7 et divisée par 7 700, elle donne la perte estimée par semaine, à comparer au rythme à tenir."],
   variation: ["Variation du poids", "La moyenne de tes pesées de cette semaine moins celle de la semaine d'avant. Plus fiable qu'une seule pesée."],
+  paliers: ["Mes paliers", "Ton objectif découpé en étapes de 5 kg, plus faciles à viser. « Prévu » : la date où tu devrais l'atteindre pour être pile à l'heure le jour du mariage. « Estimé » : la date calculée d'après ton vrai rythme de perte des 4 dernières semaines. Si l'estimé arrive avant le prévu, tu es en avance."],
+  ideas: ["Idées de repas", "L'IA te propose 3 repas qui rentrent dans ce qu'il te reste à manger aujourd'hui, en tenant compte de ce que tu as déjà mangé et de tes goûts (ce que tu as dit à ton coach). Touche « Ajouter » pour l'enregistrer directement dans ton repas."],
   courbe: ["Ma courbe", "Les points violets sont tes pesées. La ligne en pointillés est la trajectoire idéale jusqu'au jour J ; le cercle au bout est ton objectif. Rester sur ou sous la ligne, c'est être dans les temps."],
   photo: ["Analyse photo", "L'IA reconnaît les aliments, estime les portions et calcule les calories. La fiabilité baisse avec les sauces, les fritures ou une photo partielle. Vérifie toujours le chiffre et corrige-le si tu connais la vraie quantité."],
   pasjour: ["Pas du jour", "Ouvre l'app Santé de ton iPhone : le nombre de pas du jour est sur la page Résumé. Note-le le soir pour qu'il compte dans ton bilan."]
@@ -620,6 +646,7 @@ function viewHome(){
     <div class="sub">${parse(p.weddingDate).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</div>
     <div class="bar"><span style="width:${pct.toFixed(1)}%"></span></div>
     <div class="barlbl num"><span>−${kg(Math.max(0,lost))} kg perdus</span><span>objectif −${kg(toLose,0)} kg</span></div>
+    ${(() => { const m = nextMilestone(); if (!m) return ""; return `<button class="hero-ms" type="button" data-tab-go="poids">Prochain palier : <b>−${kg(m.s, m.s%1?1:0)} kg</b> · ${m.eta?`estimé le ${esc(longDay(m.eta))}`:`prévu vers le ${esc(longDay(m.planned))}`} ›</button>`; })()}
   </div>
   <div class="card">
     <h2><span>Mon poids</span><span>${pill}${help("status")}</span></h2>
@@ -717,6 +744,51 @@ function weekSummary(){
 function currentMealSlot(){ const h = new Date().getHours(); return h<10?"petitdej":h<15?"dejeuner":h<18?"collation":"diner"; }
 function isStandalone(){ return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
 
+/* ---------- Paliers ---------- */
+// Rythme réel : pente (moindres carrés) des pesées des 28 derniers jours, sinon depuis le départ.
+function realRate(){
+  const p = state.profile, t = todayIso(), w = sortedWeights();
+  let pts = w.filter(x => daysBetween(x.date, t) <= 28);
+  if (pts.length < 2 || daysBetween(pts[0].date, pts[pts.length-1].date) < 5) pts = w;
+  if (pts.length < 2 || daysBetween(pts[0].date, pts[pts.length-1].date) < 5) return null;
+  const xs = pts.map(x => daysBetween(p.startDate, x.date)), ys = pts.map(x => x.kg);
+  const mx = xs.reduce((a,b)=>a+b,0)/xs.length, my = ys.reduce((a,b)=>a+b,0)/ys.length;
+  let num_ = 0, den = 0; xs.forEach((x,i) => { num_ += (x-mx)*(ys[i]-my); den += (x-mx)**2; });
+  return den ? -num_/den : null; // kg perdus par jour (positif = perte)
+}
+function milestones(){
+  const p = state.profile, toLose = p.startWeight - p.goalWeight; if (toLose <= 0) return [];
+  const steps = []; for (let s = 5; s < toLose - 0.5; s += 5) steps.push(s); steps.push(Math.round(toLose*10)/10);
+  const last = latestWeight(), cur = last ? last.kg : p.startWeight, rate = realRate(), t = todayIso();
+  const span = daysBetween(p.startDate, p.weddingDate), w = sortedWeights();
+  return steps.map((s, i) => {
+    const target = Math.round((p.startWeight - s)*10)/10;
+    const hit = w.find(x => x.kg <= target + 0.05);
+    const planned = addDays(p.startDate, Math.round(span * s / toLose));
+    const eta = !hit && rate && rate > 0.005 ? addDays(t, Math.ceil((cur - target)/rate)) : null;
+    return {s, target, final: i === steps.length - 1, hit: hit ? hit.date : null, planned, eta};
+  });
+}
+function nextMilestone(){ return milestones().find(m => !m.hit) || null; }
+const longDay = s => parse(s).toLocaleDateString("fr-FR",{day:"numeric",month:"long"});
+function viewMilestones(){
+  const ms = milestones(); if (!ms.length) return "";
+  const rate = realRate(), wed = state.profile.weddingDate;
+  const rows = ms.map(m => {
+    let status;
+    if (m.hit) status = `<span class="pill good">Atteint le ${esc(longDay(m.hit))}</span>`;
+    else if (!m.eta) status = `<span class="ms-plan">Prévu vers le ${esc(longDay(m.planned))}</span>`;
+    else {
+      const diff = daysBetween(m.planned, m.eta);
+      const pill = diff <= -3 ? `<span class="pill good">${-diff} j d'avance</span>` : diff <= 3 ? `<span class="pill good">À l'heure</span>` : m.eta > wed ? `<span class="pill bad">Après le mariage</span>` : `<span class="pill warn">${diff} j de retard</span>`;
+      status = `<span class="ms-plan">Estimé le ${esc(longDay(m.eta))} · prévu le ${esc(longDay(m.planned))}</span>${pill}`;
+    }
+    return `<div class="ms ${m.hit?"done":""}"><div class="ms-dot">${m.hit?"✓":m.final?"💍":""}</div><div class="ms-main"><div class="ms-t">${m.final?"Objectif ":""}−${kg(m.s, m.s%1?1:0)} kg <small>(${kg(m.target)} kg)</small></div><div class="ms-s">${status}</div></div></div>`;
+  }).join("");
+  return `<div class="card"><h2><span>Mes paliers${help("paliers")}</span><small>${rate&&rate>0.005?`rythme réel : ${kg(rate*7)} kg/sem`:""}</small></h2><div class="ms-list">${rows}</div>
+    ${!rate ? `<div class="note">Les dates estimées apparaîtront après quelques pesées sur au moins 5 jours.</div>` : rate <= 0.005 ? `<div class="note">Ton poids ne baisse pas ces derniers temps : pas d'estimation possible pour l'instant. Demande conseil à ton coach.</div>` : ""}</div>`;
+}
+
 function viewWeight(){
   const p = state.profile, w = sortedWeights();
   const a7 = avg7();
@@ -729,6 +801,7 @@ function viewWeight(){
     <div class="legend"><span><i style="background:var(--accent)"></i>Mes pesées</span><span><i style="background:var(--muted);opacity:.7"></i>Trajectoire vers ${kg(p.goalWeight)} kg</span></div>
   </div>
   <button class="btn block" type="button" data-act="add-weight" style="margin-bottom:12px">Noter mon poids</button>
+  ${viewMilestones()}
   <div class="card"><h2>Historique</h2>${rows || `<div class="empty">Aucune pesée pour l'instant. Pèse-toi le matin, à jeun, pour comparer d'un jour à l'autre.</div>`}</div>`;
 }
 function weightChart(){
@@ -763,6 +836,58 @@ function groupDrinks(items){
   items.forEach(m => { const k = m.name.toLowerCase() + "|" + m.kcal; const e = g.get(k) || {ids:[], name:m.name, kcal:0, n:0}; e.ids.push(m.id); e.kcal += m.kcal||0; e.n++; g.set(k, e); });
   return [...g.values()];
 }
+/* ---------- Idées de repas (IA) ---------- */
+const SLOT_SHARE = {petitdej:.25, dejeuner:.4, diner:.35, collation:.1};
+function ideaTarget(slot, d){
+  const goal = state.profile.kcalGoal || 1800, left = goal - dayKcal(d);
+  const share = Math.round(goal * (SLOT_SHARE[slot] || .3) / 10) * 10;
+  const later = {petitdej:["dejeuner","diner"], dejeuner:["diner"], collation:["diner"], diner:[]}[slot] || [];
+  const reserve = later.reduce((s,k) => s + (state.meals.some(m=>m.date===d && m.slot===k) ? 0 : goal*(SLOT_SHARE[k]||0)), 0);
+  return Math.max(slot==="collation"?100:250, Math.min(share + 150, Math.round((left - reserve)/10)*10 || share));
+}
+function ideasSheet(date){
+  const slots = MEALS.filter(m => m[0] !== "boisson");
+  const isToday = date === todayIso(), h = new Date().getHours();
+  let slot = isToday ? (h<10?"petitdej":h<14?"dejeuner":h<17?"collation":"diner") : "diner";
+  const root = $("sheet-root");
+  const form = () => `<div class="chips" role="group" aria-label="Repas">${slots.map(([k,l])=>`<button type="button" data-slot="${k}" aria-pressed="${k===slot}">${l}</button>`).join("")}</div>
+    <div class="grid2"><div class="field"><label for="i-kcal">Calories visées</label><input id="i-kcal" inputmode="numeric" value="${ideaTarget(slot, date)}"></div>
+    <div class="field"><label for="i-wish">Une envie ? (facultatif)</label><input id="i-wish" maxlength="200" placeholder="rapide, végétarien…"></div></div>
+    <div class="note" style="margin:-4px 0 12px">Calories calculées selon ce qu'il te reste aujourd'hui et les repas à venir.</div>
+    <div id="ideas-out"></div>
+    <div class="btnrow"><button class="btn ghost" type="button" data-act="close-sheet">Fermer</button><button class="btn" type="button" id="ideas-go">Trouver des idées</button></div>`;
+  root.innerHTML = `<div class="sheet-bg" data-act="close-sheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Idées de repas"><div class="inner"><div class="grab"></div><h3>💡 Idées de repas${help("ideas")}</h3><div id="ideas-body">${form()}</div></div></div>`;
+  const body = $("ideas-body");
+  const bind = () => {
+    body.querySelectorAll(".chips button").forEach(b => b.addEventListener("click", () => { slot = b.dataset.slot; body.innerHTML = form(); bind(); }));
+    $("ideas-go").addEventListener("click", go);
+  };
+  async function go(){
+    const kcal = Math.round(num($("i-kcal").value)) || ideaTarget(slot, date), wish = $("i-wish").value.trim();
+    const out = $("ideas-out"), btn = $("ideas-go");
+    btn.disabled = true; btn.textContent = "Je cherche…";
+    out.innerHTML = [0,1,2].map(() => `<div class="idea"><span class="skel" style="width:60%;height:14px;margin-top:0"></span><span class="skel" style="width:95%"></span><span class="skel" style="width:75%"></span></div>`).join("");
+    try {
+      const label = (MEALS.find(m=>m[0]===slot)||[0,slot])[1];
+      const r = await api("/api/ideas", {meal: label, kcal, wish, summary: daySummary()});
+      if (!$("ideas-out")) return;
+      out.innerHTML = (r.ideas||[]).map((it, i) => `<div class="idea"><div class="idea-h"><b>${esc(it.name)}</b><span class="num">${int(it.kcal)} kcal</span></div>
+        <p>${esc(it.why)} · ${int(it.minutes)} min</p><div class="ing">${(it.ingredients||[]).map(esc).join(" · ")}</div>
+        <button class="btn small" type="button" data-add-idea="${i}">Ajouter à mon ${esc(label.toLowerCase())}</button></div>`).join("") || `<div class="note">Aucune idée reçue, réessaie.</div>`;
+      out.querySelectorAll("[data-add-idea]").forEach(b => b.addEventListener("click", () => {
+        const it = r.ideas[Number(b.dataset.addIdea)];
+        state.meals.push({id:uid(), date, slot, name:it.name, kcal:Math.round(it.kcal)});
+        save(`${it.name} ajouté`); closeSheet(); mealDay = date; render();
+      }));
+      btn.textContent = "Autres idées";
+    } catch (e) {
+      if ($("ideas-out")) out.innerHTML = `<div class="err">${esc(e.message)}</div>`;
+      btn.textContent = "Réessayer";
+    } finally { btn.disabled = false; }
+  }
+  bind();
+}
+
 function viewMeals(){
   const d = mealDay, p = state.profile, total = dayKcal(d), goal = p.kcalGoal || 0;
   const sections = MEALS.map(([k,l]) => {
@@ -781,6 +906,7 @@ function viewMeals(){
     <button type="button" data-act="day" data-delta="1" aria-label="Jour suivant" ${d>=todayIso()?"disabled":""}>›</button></div>
   <div class="card"><div class="kcal"><div class="row"><span class="big num">${int(total)}</span><span class="num" style="color:var(--muted)">${goal?`/ ${int(goal)} kcal`:"kcal"}</span></div>
     ${goal?`<div class="meter ${total>goal?"over":""}"><span style="width:${Math.min(100,total/goal*100).toFixed(1)}%"></span></div><div class="note" style="margin-top:0">${total>goal?`${int(total-goal)} kcal au-dessus de l'objectif`:`Reste ${int(goal-total)} kcal`}</div>`:""}</div></div>
+  <button class="ideas-btn" type="button" data-act="ideas" data-date="${d}"><span class="ic" aria-hidden="true">💡</span><span><b>Idées de repas</b><small>L'IA te propose 3 repas qui rentrent dans ton budget</small></span></button>
   ${sections}`;
 }
 
@@ -993,6 +1119,8 @@ document.addEventListener("submit", e => {
 });
 
 document.addEventListener("click", e => {
+  const go = e.target.closest("[data-tab-go]");
+  if (go){ tab = go.dataset.tabGo; render(); window.scrollTo(0,0); return; }
   const tb = e.target.closest("#tabbar button, #gear");
   if (tb){ tab = tb.dataset.tab; if (tab==="repas") mealDay = todayIso(); render(); window.scrollTo(0,0); return; }
   const b = e.target.closest("[data-act]"); if (!b) return;
@@ -1015,6 +1143,7 @@ document.addEventListener("click", e => {
   else if (act === "profile-sheet") profileSheet();
   else if (act === "help") infoSheet(b.dataset.k);
   else if (act === "chat-idea") sendChat(b.dataset.q);
+  else if (act === "ideas") ideasSheet(b.dataset.date || todayIso());
   else if (act === "chat-retry"){ if (chat.length && chat[chat.length-1].error) chat.pop(); askCoach(); }
   else if (act === "chat-clear"){
     if (!b.dataset.armed){ b.dataset.armed = "1"; b.textContent = "Touche encore pour effacer la conversation"; return; }
