@@ -148,6 +148,7 @@ body.on-coach .toast{bottom:calc(var(--tabbar) + env(safe-area-inset-bottom,0px)
 #chatbar button{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center}
 #chatbar button:disabled{opacity:.45}
 #chatbar svg{width:20px;height:20px;fill:currentColor}
+.w-time{display:inline-block;font-weight:500;font-size:.78rem;color:var(--muted);background:var(--surface-2);border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:1px}
 /* Guide synchro */
 #sync-url{font-size:13px;color:var(--muted)}
 .guide{font-size:.92rem;line-height:1.5}
@@ -585,7 +586,7 @@ function daySummary(){
     jours_avant_mariage: daysLeft,
     poids: {depart:p.startWeight, objectif:p.goalWeight, actuel:cur, derniere_pesee:last?last.date:null, pese_aujourdhui: !!(last && last.date===t),
       courbe_ideale_aujourdhui: Math.round(targetAt(t)*10)/10, rythme_necessaire_kg_semaine: remain>0 ? Math.round(remain/Math.max(daysLeft/7,0.1)*100)/100 : 0,
-      pesees_14_jours: sortedWeights().filter(w=>daysBetween(w.date,t)<14).map(w=>({date:w.date, kg:w.kg})), variation_semaine_kg: wk.delta==null?null:Math.round(wk.delta*10)/10},
+      pesees_14_jours: sortedWeights().filter(w=>daysBetween(w.date,t)<14).map(w=>({date:w.date, heure:w.time||null, kg:w.kg})), variation_semaine_kg: wk.delta==null?null:Math.round(wk.delta*10)/10},
     calories: {objectif_jour: p.kcalGoal || null, mangees_aujourdhui: dayKcal(t), brulees_sport_aujourdhui: dayBurn(t), moyenne_7_jours: wk.kcalAvg==null?null:Math.round(wk.kcalAvg)},
     profil: {sexe: p.sex==="h"?"homme":p.sex==="f"?"femme":null, age: p.age||null, taille_cm: p.height||null, niveau_activite: p.activity||null,
       budget_calories_jour: p.kcalGoal||null, date_mariage: p.weddingDate, date_depart: p.startDate},
@@ -721,7 +722,7 @@ function viewHome(){
     </div>
     <div class="note">${remain>0?`Pour arriver à ${kg(p.goalWeight)} kg le jour J, il faut perdre ${kg(pace)} kg par semaine en moyenne. Aujourd'hui, la courbe idéale est à ${kg(tgt)} kg.`:"Bravo ! Il ne reste plus qu'à garder le cap."}</div>
     ${pace > 1.2 && remain > 0 ? `<div class="note" style="color:var(--warn)">Ce rythme est soutenu. Mieux vaut viser 0,5 à 1 kg par semaine pour tenir sur la durée.</div>` : ""}
-    <div style="margin-top:12px"><button class="btn block ${weighedToday?"ghost":""}" type="button" data-act="add-weight">${weighedToday?`Pesé aujourd'hui : ${kg(last.kg)} kg · Modifier`:"Noter mon poids du jour"}</button></div>
+    <div style="margin-top:12px"><button class="btn block ${weighedToday?"ghost":""}" type="button" data-act="add-weight">${weighedToday?`Pesé aujourd'hui${last.time?` à ${fmtTime(last.time)}`:""} : ${kg(last.kg)} kg · Modifier`:"Noter mon poids du jour"}</button></div>
   </div>
   <div class="daynav" id="home-day"><button type="button" data-act="home-day" data-delta="-1" aria-label="Jour précédent">‹</button>
     <div class="d">${esc(dayLabel(hd))}<small>${isToday?"ma journée en cours":parse(hd).toLocaleDateString("fr-FR",{day:"numeric",month:"long"})}</small></div>
@@ -858,7 +859,7 @@ function viewWeight(){
   const a7 = avg7();
   const rows = [...w].reverse().slice(0,60).map((x,i,arr) => {
     const prev = arr[i+1]; const d = prev ? x.kg - prev.kg : null;
-    return `<div class="item"><div class="main"><div class="t">${esc(dayLabel(x.date))}</div><div class="m">${d==null?"première pesée":(d>0?"+":"")+kg(d)+" kg"}</div></div><div class="v">${kg(x.kg)} kg</div><button class="del" type="button" data-act="del" data-kind="weights" data-id="${esc(x.id)}" aria-label="Supprimer">✕</button></div>`;
+    return `<div class="item"><div class="main"><div class="t">${esc(dayLabel(x.date))}${x.time?` <span class="w-time">${esc(fmtTime(x.time))}</span>`:""}</div><div class="m">${d==null?"première pesée":(d>0?"+":"")+kg(d)+" kg"}</div></div><div class="v">${kg(x.kg)} kg</div><button class="del" type="button" data-act="del" data-kind="weights" data-id="${esc(x.id)}" aria-label="Supprimer">✕</button></div>`;
   }).join("");
   return `<div class="card"><h2><span>Ma courbe${help("courbe")}</span><small>${a7!=null?`moyenne 7 j : ${kg(a7)} kg`:""}</small></h2>
     <div class="chart">${weightChart()}</div>
@@ -866,7 +867,10 @@ function viewWeight(){
   </div>
   <button class="btn block" type="button" data-act="add-weight" style="margin-bottom:12px">Noter mon poids</button>
   ${viewMilestones()}
-  <div class="card"><h2>Historique</h2>${rows || `<div class="empty">Aucune pesée pour l'instant. Pèse-toi le matin, à jeun, pour comparer d'un jour à l'autre.</div>`}</div>`;
+  <div class="card"><h2>Historique</h2>${(() => { const wt = weighTimes(); if (!wt) return "";
+      return wt.spread > 180
+        ? `<div class="verdict warn" style="font-size:.9rem">⏰ Tes pesées varient de ${Math.round(wt.spread/60)} h d'un jour à l'autre. Le poids change au fil de la journée (repas, eau) : pèse-toi toujours à la même heure, idéalement le matin à jeun, pour comparer vraiment.</div>`
+        : `<div class="verdict good" style="font-size:.9rem">⏰ Tu te pèses régulièrement vers ${esc(fmtTime(wt.avg))}${wt.morning === wt.n ? ", le matin" : ""} : parfait pour comparer d'un jour à l'autre.</div>`; })()}${rows || `<div class="empty">Aucune pesée pour l'instant. Pèse-toi le matin, à jeun, pour comparer d'un jour à l'autre.</div>`}</div>`;
 }
 function weightChart(){
   const p = state.profile, w = sortedWeights();
@@ -1047,16 +1051,29 @@ function openSheet(title, body, onSubmit){
 }
 function closeSheet(){ $("sheet-root").innerHTML = ""; }
 
+const nowTime = () => { const d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+const fmtTime = s => s ? s.replace(":", "h") : "";
+const toMin = s => { const [h, m] = String(s).split(":").map(Number); return h*60 + (m||0); };
 function sheetWeight(){
   const t = todayIso(), ex = state.weights.find(w=>w.date===t), last = latestWeight();
-  openSheet("Mon poids", `<div class="grid2"><div class="field"><label for="w-kg">Poids (kg)</label><input id="w-kg" name="kg" inputmode="decimal" required placeholder="${last?esc(kg(last.kg)):"ex. 90,2"}" value="${ex?esc(kg(ex.kg)):""}"></div>
-    <div class="field"><label for="w-date">Date</label><input id="w-date" name="date" type="date" max="${t}" value="${t}"></div></div>`,
+  openSheet("Mon poids", `<div class="field"><label for="w-kg">Poids (kg)</label><input id="w-kg" name="kg" inputmode="decimal" required placeholder="${last?esc(kg(last.kg)):"ex. 90,2"}" value="${ex?esc(kg(ex.kg)):""}"></div>
+    <div class="field"><label for="w-date">Date</label><input id="w-date" name="date" type="date" max="${t}" value="${t}"></div>
+    <div class="note" style="margin:-4px 0 12px">L'heure de la pesée est enregistrée au moment où tu touches « Enregistrer ».${ex?` Tu t'es déjà pesé aujourd'hui${ex.time?` à ${esc(fmtTime(ex.time))}`:""} : cette pesée la remplacera.`:""}</div>`,
   d => {
     const v = num(d.kg); if (!(v>30 && v<350)) return "Entre un poids valide, par exemple 88,6.";
-    const date = d.date || t; const i = state.weights.findIndex(w=>w.date===date);
-    if (i>=0) state.weights[i].kg = Math.round(v*10)/10; else state.weights.push({id:uid(), date, kg:Math.round(v*10)/10});
-    save("Poids enregistré"); render();
+    const date = d.date || t, time = date === todayIso() ? nowTime() : null; // heure inconnue pour un jour passé
+    const i = state.weights.findIndex(w=>w.date===date);
+    if (i>=0) Object.assign(state.weights[i], {kg:Math.round(v*10)/10, time}); else state.weights.push({id:uid(), date, time, kg:Math.round(v*10)/10});
+    save(time ? `Poids enregistré à ${fmtTime(time)}` : "Poids enregistré"); render();
   });
+}
+// Régularité : écart entre la pesée la plus tôt et la plus tard des 14 derniers jours.
+function weighTimes(){
+  const t = todayIso(), w = state.weights.filter(x => x.time && daysBetween(x.date, t) < 14);
+  if (w.length < 3) return null;
+  const mins = w.map(x => toMin(x.time)), lo = Math.min(...mins), hi = Math.max(...mins);
+  const avg = Math.round(mins.reduce((a,b)=>a+b,0)/mins.length);
+  return {spread: hi - lo, avg: pad(Math.floor(avg/60)) + ":" + pad(avg%60), morning: mins.filter(m => m < 11*60).length, n: w.length};
 }
 function mealHistory(){
   const seen = new Map();
