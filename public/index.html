@@ -148,6 +148,12 @@ body.on-coach .toast{bottom:calc(var(--tabbar) + env(safe-area-inset-bottom,0px)
 #chatbar button{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center}
 #chatbar button:disabled{opacity:.45}
 #chatbar svg{width:20px;height:20px;fill:currentColor}
+/* Guide synchro */
+#sync-url{font-size:13px;color:var(--muted)}
+.guide{font-size:.92rem;line-height:1.5}
+.guide summary{cursor:pointer;color:var(--accent);font-weight:600;padding:6px 0}
+.guide ol{margin:4px 0 10px;padding-left:22px} .guide li{margin:6px 0}
+.guide .g-h{font-weight:700;margin:12px 0 2px}
 /* Paliers */
 .hero-ms{display:block;width:100%;text-align:left;margin-top:12px;border:0;background:rgba(255,255,255,.16);color:inherit;border-radius:10px;padding:9px 12px;font-size:.86rem}
 .ms-list{display:grid}
@@ -404,6 +410,63 @@ function render(){
   $("page-title").textContent = titles[tab];
   v.innerHTML = tab==="accueil" ? viewHome() : tab==="poids" ? viewWeight() : tab==="repas" ? viewMeals() : tab==="sport" ? viewSport() : viewSettings();
   if (tab === "accueil") coach.show(false);
+  if (tab === "reglages") loadSyncLink();
+}
+
+/* ---------- Pas synchronisés depuis Santé (Raccourci Apple) ---------- */
+async function syncSteps(){
+  if (!state.profile || !navigator.onLine) return;
+  try {
+    const res = await fetch("/api/steps", {credentials:"same-origin"});
+    if (!res.ok) return;
+    const {steps} = await res.json(); let changed = false;
+    state.stepsSync = state.stepsSync || {};
+    for (const [d, v] of Object.entries(steps || {})){
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !(v.steps >= 0)) continue;
+      if ((state.stepsSync[d] || 0) >= v.at) continue;           // déjà importé
+      if ((state.steps[d] || 0) <= v.steps){ state.steps[d] = v.steps; changed = true; }
+      state.stepsSync[d] = v.at; state.lastStepsSync = Math.max(state.lastStepsSync || 0, v.at);
+    }
+    if (changed){ save(); render(); }
+    else save();
+  } catch {}
+}
+async function copyText(text, btn){
+  try { await navigator.clipboard.writeText(text); toast("Adresse copiée"); }
+  catch { const i = $("sync-url"); if (i){ i.focus(); i.select(); } toast("Sélectionne l'adresse et copie-la"); }
+}
+async function loadSyncLink(){
+  const box = $("sync-url"); if (!box) return;
+  try { const r = await fetch("/api/steps/link", {credentials:"same-origin"}); const j = await r.json(); if (j.url) box.value = j.url; }
+  catch { box.value = "Connexion impossible : réessaie avec du réseau."; }
+}
+function viewStepsSync(){
+  const last = state.profile && state.lastStepsSync;
+  return `<div class="card"><h2><span>Mes pas depuis l'app Santé${help("sync")}</span></h2>
+    <p class="note" style="margin:0 0 10px">${last ? `✅ Dernière synchro : ${new Date(last).toLocaleString("fr-FR",{weekday:"long",hour:"2-digit",minute:"2-digit"})}` : "Pas encore configuré. Suis le guide une seule fois (5 minutes) : ensuite tes pas arrivent tout seuls."}</p>
+    <div class="field"><label for="sync-url">Ton adresse personnelle (à coller dans le raccourci)</label><input id="sync-url" readonly value="Chargement…"></div>
+    <button class="btn block" type="button" data-act="copy-sync" style="margin-bottom:12px">Copier l'adresse</button>
+    <details class="guide"><summary>Guide : créer le raccourci (une seule fois)</summary>
+      <p class="g-h">1. Créer le raccourci</p>
+      <ol>
+        <li>Ouvre l'app <b>Raccourcis</b> (icône bleue et rose), onglet <b>Raccourcis</b>, puis touche <b>+</b> en haut à droite.</li>
+        <li>Touche <b>Ajouter une action</b>, tape <b>échantillons de santé</b> et choisis <b>Rechercher des échantillons de santé</b>.</li>
+        <li>Dans l'action, règle le type sur <b>Nombre de pas</b> et la date de début sur <b>est aujourd'hui</b> (touche <b>Ajouter un filtre</b> si la date n'apparaît pas).</li>
+        <li>Touche <b>Afficher plus</b>, puis <b>Grouper par</b> → <b>Jour</b>. C'est important : ça évite de compter deux fois les pas de l'iPhone et de la montre.</li>
+        <li>Ajoute l'action <b>Obtenir les détails des échantillons de santé</b> et choisis <b>Valeur</b>.</li>
+        <li>Ajoute l'action <b>Obtenir le contenu de l'URL</b>. Touche le champ de l'adresse, <b>colle l'adresse copiée</b> ci-dessus, puis, tout à la fin, touche <b>Valeur</b> dans la barre au-dessus du clavier pour l'ajouter derrière <b>steps=</b>.</li>
+        <li>En haut, renomme le raccourci <b>Pas Cap Mariage</b> et touche <b>OK</b>.</li>
+        <li>Teste-le en le touchant : la première fois, autorise l'accès à Santé. Un message <b>« OK : … pas enregistrés »</b> doit s'afficher.</li>
+      </ol>
+      <p class="g-h">2. Le lancer automatiquement</p>
+      <ol>
+        <li>Dans Raccourcis, onglet <b>Automatisation</b>, touche <b>+</b> (ou <b>Nouvelle automatisation</b>).</li>
+        <li>Choisis <b>Heure de la journée</b>, mets <b>12:00</b>, <b>Quotidiennement</b>, et coche <b>Exécuter immédiatement</b>. Désactive <b>Avertir lors de l'exécution</b>.</li>
+        <li>Touche <b>Suivant</b> et choisis <b>Pas Cap Mariage</b>.</li>
+        <li>Recommence pour <b>18:00</b> et <b>22:30</b>.</li>
+      </ol>
+      <p class="note">Les noms peuvent varier un peu selon ta version d'iOS. Si tu bloques à une étape, demande à ton coach ou à moi.</p>
+    </details></div>`;
 }
 
 /* ---------- Chat avec le coach ---------- */
@@ -490,6 +553,7 @@ const HELP = {
   sport: ["Dépense du sport", "Si tu notes les calories données par ta montre, on les utilise. Sinon on les estime selon l'activité (marche inclinée, course, muscu…), la durée et ton poids, avec les valeurs de référence des activités physiques."],
   semaine: ["Moyenne de la semaine", "La moyenne du bilan sur les 7 jours précédents où tu as noté des repas. Multipliée par 7 et divisée par 7 700, elle donne la perte estimée par semaine, à comparer au rythme à tenir."],
   variation: ["Variation du poids", "La moyenne de tes pesées de cette semaine moins celle de la semaine d'avant. Plus fiable qu'une seule pesée."],
+  sync: ["Pas depuis l'app Santé", "Apple ne laisse pas les applis web lire Santé directement. On passe donc par un Raccourci Apple : plusieurs fois par jour, il lit tes pas dans Santé et les envoie à ton appli avec ton adresse personnelle (garde-la pour toi). À chaque ouverture, l'appli récupère les pas reçus. Si tu as noté plus de pas à la main, c'est le plus grand nombre qui est gardé."],
   paliers: ["Mes paliers", "Ton objectif découpé en étapes de 5 kg, plus faciles à viser. « Prévu » : la date où tu devrais l'atteindre pour être pile à l'heure le jour du mariage. « Estimé » : la date calculée d'après ton vrai rythme de perte des 4 dernières semaines. Si l'estimé arrive avant le prévu, tu es en avance."],
   ideas: ["Idées de repas", "L'IA te propose 3 repas qui rentrent dans ce qu'il te reste à manger aujourd'hui, en tenant compte de ce que tu as déjà mangé et de tes goûts (ce que tu as dit à ton coach). Touche « Ajouter » pour l'enregistrer directement dans ton repas."],
   courbe: ["Ma courbe", "Les points violets sont tes pesées. La ligne en pointillés est la trajectoire idéale jusqu'au jour J ; le cercle au bout est ton objectif. Rester sur ou sous la ligne, c'est être dans les temps."],
@@ -555,7 +619,7 @@ const coach = {
       <div class="foot"><span>Mise à jour à ${when}</span><button type="button" data-act="coach-refresh">Autre suggestion</button></div></div>`;
   },
   loading(){ return `<div class="card coach" aria-busy="true"><div class="tag">${SPARK}Suggestion de l'IA</div><span class="skel" style="width:45%;height:16px;margin-top:10px"></span><span class="skel" style="width:95%"></span><span class="skel" style="width:80%"></span></div>`; },
-  launch(){ if (state.profile){ tab = "accueil"; homeDay = todayIso(); render(); this.show(true, true); } },
+  launch(){ if (state.profile){ tab = "accueil"; homeDay = todayIso(); syncSteps().finally(() => { render(); this.show(true, true); }); render(); } },
   async show(force, silent){
     if (!state.profile || tab !== "accueil") return;
     const cached = this.read(), sig = this.sig();
@@ -958,6 +1022,7 @@ function viewSettings(){
   <div class="err" id="set-err"></div>
   <button class="btn block" type="submit" style="margin-bottom:12px">Enregistrer</button>
   </form>
+  ${viewStepsSync()}
   <div class="card"><h2><span>Ce que le coach sait de toi</span></h2>
     ${(p.notes||[]).length ? (p.notes||[]).map((n,i)=>`<div class="item"><div class="main"><div class="t" style="font-weight:500">${esc(n)}</div></div><button class="del" type="button" data-act="del-note" data-i="${i}" aria-label="Oublier">✕</button></div>`).join("")
       : `<div class="note" style="margin:0">Rien pour l'instant. Parle-lui de tes goûts, de tes horaires ou de tes contraintes dans l'onglet Coach : il s'en souviendra.</div>`}
@@ -1144,6 +1209,7 @@ document.addEventListener("click", e => {
   else if (act === "help") infoSheet(b.dataset.k);
   else if (act === "chat-idea") sendChat(b.dataset.q);
   else if (act === "ideas") ideasSheet(b.dataset.date || todayIso());
+  else if (act === "copy-sync"){ const v = $("sync-url").value; if (/^https?:/.test(v)) copyText(v, b); }
   else if (act === "chat-retry"){ if (chat.length && chat[chat.length-1].error) chat.pop(); askCoach(); }
   else if (act === "chat-clear"){
     if (!b.dataset.armed){ b.dataset.armed = "1"; b.textContent = "Touche encore pour effacer la conversation"; return; }
@@ -1198,7 +1264,7 @@ let hiddenAt = 0;
 window.addEventListener("pageshow", e => { render(); if (e.persisted) coach.launch(); });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
-  render(); if (hiddenAt && Date.now() - hiddenAt > 20*60e3) coach.launch();
+  render(); if (hiddenAt && Date.now() - hiddenAt > 20*60e3) coach.launch(); else syncSteps();
 });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(()=>{});
 if (state.profile) coach.launch(); else render();

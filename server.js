@@ -312,6 +312,29 @@ async function handleAi(req, res, kind) {
   }
 }
 
+/* ---------- Pas envoyés par le Raccourci Apple (app Santé) ---------- */
+// Clé secrète propre à l'installation, dérivée du mot de passe : elle change si APP_PASSWORD change.
+const STEPS_KEY = crypto.createHmac("sha256", SECRET).update("steps-sync").digest("base64url").slice(0, 24);
+const stepsStore = {}; // { "AAAA-MM-JJ": { steps, at } } — en mémoire (perdu si le serveur s'endort ; le raccourci renvoie à chaque passage)
+const parisDate = (d = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+function parseSteps(v) {
+  const s = String(v || "").replace(/[\s  ]/g, "").replace(",", ".");
+  const n = Math.round(parseFloat(s));
+  return Number.isFinite(n) && n >= 0 && n < 200000 ? n : null;
+}
+function handleStepsPush(url, res) {
+  const key = url.searchParams.get("key") || "";
+  if (!sameString(key, STEPS_KEY)) return sendJson(res, 403, { error: "Clé invalide : recopie l'adresse depuis les Réglages de l'appli." });
+  const n = parseSteps(url.searchParams.get("steps"));
+  if (n == null) return sendJson(res, 400, { error: "Nombre de pas illisible." });
+  let date = url.searchParams.get("date") || "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) date = parisDate();
+  stepsStore[date] = { steps: n, at: Date.now() };
+  for (const d of Object.keys(stepsStore).sort().slice(0, -14)) delete stepsStore[d];
+  res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", ...SECURITY });
+  return res.end(`OK : ${n} pas enregistrés pour le ${date}`);
+}
+
 function send(res, status, body, headers = {}) {
   res.writeHead(status, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY, ...headers });
   res.end(body);
@@ -344,10 +367,16 @@ http.createServer((req, res) => {
   if (url.pathname === "/logout") {
     return send(res, 303, "", { Location: "/", "Set-Cookie": `${COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`, "Clear-Site-Data": '"cache"' });
   }
+  if (url.pathname === "/api/steps/push" && (req.method === "GET" || req.method === "POST")) return handleStepsPush(url, res);
   const authed = validToken(cookies(req)[COOKIE]);
   if (url.pathname.startsWith("/api/")) {
     if (!authed) return sendJson(res, 401, { error: "Session expirée : rouvre l'appli et entre ton mot de passe." });
     if (req.method === "GET" && url.pathname === "/api/status") return sendJson(res, 200, { ai: !!ai });
+    if (req.method === "GET" && url.pathname === "/api/steps") return sendJson(res, 200, { steps: stepsStore });
+    if (req.method === "GET" && url.pathname === "/api/steps/link") {
+      const base = `${req.headers["x-forwarded-proto"] || "http"}://${req.headers.host}`;
+      return sendJson(res, 200, { url: `${base}/api/steps/push?key=${STEPS_KEY}&steps=` });
+    }
     if (req.method === "POST" && url.pathname === "/api/analyze-meal") return void handleAi(req, res, "meal");
     if (req.method === "POST" && url.pathname === "/api/coach") return void handleAi(req, res, "coach");
     if (req.method === "POST" && url.pathname === "/api/chat") return void handleAi(req, res, "chat");
