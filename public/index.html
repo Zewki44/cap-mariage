@@ -260,6 +260,9 @@ nav.tabbar button[aria-selected="true"]{color:var(--accent);font-weight:600}
 /* Photo de repas */
 .photo-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .photo-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;border:1.5px dashed var(--accent);background:var(--accent-soft);color:var(--accent);border-radius:14px;padding:12px 8px;font-weight:600;font-size:.9rem;min-height:76px}
+.desc-btn{flex-direction:row;min-height:52px;margin-top:8px;border-style:solid;background:var(--surface)}
+.desc-thumb{width:84px;height:84px;border-radius:10px;background:var(--surface);display:grid;place-items:center;font-size:2rem}
+#desc-text{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px;font-size:16px;font-family:inherit;color:inherit;resize:vertical;min-height:84px}
 .photo-hint{text-align:center;font-size:.8rem;color:var(--muted);margin:6px 0 14px}
 .photo-btn svg{flex:none;width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .photo-res{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:start;background:var(--surface-2);border-radius:14px;padding:10px;margin-bottom:14px}
@@ -1086,7 +1089,13 @@ function sheetMeal(slot, date){
   openSheet(label, `<div id="photo-btn"><div class="photo-row">
       <button class="photo-btn" type="button" data-pick="photo-cam"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>Prendre une photo</button>
       <button class="photo-btn" type="button" data-pick="photo-lib"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Importer une photo</button>
-    </div><div class="photo-hint">L'IA estime les calories de ton assiette${help("photo")}</div></div>
+    </div>
+      <button class="photo-btn desc-btn" type="button" id="desc-open"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>Pas de photo ? Décris ton repas</button>
+      <div class="photo-hint">L'IA estime les calories de ton assiette${help("photo")}</div></div>
+    <div id="desc-box" hidden>
+      <div class="field"><label for="desc-text">Qu'as-tu mangé ou bu ?</label><textarea id="desc-text" rows="3" maxlength="600" placeholder="ex. une assiette de pâtes carbonara et un coca"></textarea></div>
+      <div class="btnrow" style="margin-bottom:14px"><button class="btn ghost" type="button" id="desc-cancel">Annuler</button><button class="btn" type="button" id="desc-go">Estimer les calories</button></div>
+    </div>
     <input type="file" id="photo-cam" accept="image/*" capture="environment" hidden>
     <input type="file" id="photo-lib" accept="image/*" hidden>
     <div id="photo-res"></div>
@@ -1109,19 +1118,18 @@ function sheetMeal(slot, date){
     f.querySelectorAll(".chips button").forEach(x=>x.setAttribute("aria-pressed","false")); b.setAttribute("aria-pressed","true"); f.slot.value = b.dataset.slot;
   }));
   document.querySelectorAll("[data-pick]").forEach(b => b.addEventListener("click", () => $(b.dataset.pick).click()));
-  const onPhoto = async e => {
-    const file = e.target.files && e.target.files[0]; e.target.value = ""; if (!file) return;
+  // Analyse commune : photo (dataUrl) ou description (text). Sans photo, pas de vignette.
+  const analyze = async ({dataUrl, text}) => {
     const box = $("photo-res"), btn = $("photo-btn");
-    let dataUrl;
-    try { dataUrl = await shrinkImage(file); } catch (err) { box.innerHTML = `<div class="err">${esc(err.message)}</div>`; return; }
-    btn.hidden = true;
-    box.innerHTML = `<div class="photo-res"><img src="${dataUrl}" alt="Photo du repas"><div><div class="r-t">Analyse en cours…</div><span class="skel" style="width:90%"></span><span class="skel" style="width:70%"></span><span class="skel" style="width:50%"></span></div></div>`;
+    const thumb = dataUrl ? `<img src="${dataUrl}" alt="Photo du repas">` : `<div class="desc-thumb" aria-hidden="true">📝</div>`;
+    btn.hidden = true; $("desc-box").hidden = true;
+    box.innerHTML = `<div class="photo-res">${thumb}<div><div class="r-t">Analyse en cours…</div><span class="skel" style="width:90%"></span><span class="skel" style="width:70%"></span><span class="skel" style="width:50%"></span></div></div>`;
     try {
-      const r = await api("/api/analyze-meal", {image: dataUrl});
+      const r = await api("/api/analyze-meal", dataUrl ? {image: dataUrl} : {text});
       if (!$("photo-res")) return;
-      if (!r.is_food){ box.innerHTML = `<div class="photo-res"><img src="${dataUrl}" alt=""><div><div class="r-t">Pas de repas reconnu</div><div class="r-note">${esc(r.note)}</div></div></div>`; btn.hidden = false; return; }
+      if (!r.is_food){ box.innerHTML = `<div class="photo-res">${thumb}<div><div class="r-t">Pas de repas reconnu</div><div class="r-note">${esc(r.note)}</div></div></div>`; btn.hidden = false; return; }
       const conf = r.confidence === "bonne" ? `<span class="pill good">Estimation fiable</span>` : r.confidence === "moyenne" ? `<span class="pill neutral">Estimation moyenne</span>` : `<span class="pill warn">Estimation incertaine</span>`;
-      box.innerHTML = `<div class="photo-res"><img src="${dataUrl}" alt="Photo du repas"><div>
+      box.innerHTML = `<div class="photo-res">${thumb}<div>
         <div class="r-t">≈ ${int(r.kcal)} kcal</div><div style="margin-top:4px">${conf}</div>
         <ul>${(r.items||[]).map(i=>`<li><span>${esc(i.name)}</span><span class="num">${int(i.kcal)}</span></li>`).join("")}</ul>
         ${r.note?`<div class="r-note">${esc(r.note)}</div>`:""}</div></div>`;
@@ -1129,10 +1137,23 @@ function sheetMeal(slot, date){
       toast("Vérifie et ajuste si besoin, puis Enregistrer");
     } catch (err) {
       if (!$("photo-res")) return;
-      box.innerHTML = `<div class="photo-res"><img src="${dataUrl}" alt=""><div><div class="r-t">Analyse impossible</div><div class="err">${esc(err.message)}</div></div></div>`;
+      box.innerHTML = `<div class="photo-res">${thumb}<div><div class="r-t">Analyse impossible</div><div class="err">${esc(err.message)}</div></div></div>`;
       btn.hidden = false;
     }
   };
+  const onPhoto = async e => {
+    const file = e.target.files && e.target.files[0]; e.target.value = ""; if (!file) return;
+    let dataUrl;
+    try { dataUrl = await shrinkImage(file); } catch (err) { $("photo-res").innerHTML = `<div class="err">${esc(err.message)}</div>`; return; }
+    analyze({dataUrl});
+  };
+  $("desc-open").addEventListener("click", () => { $("photo-btn").hidden = true; $("desc-box").hidden = false; $("photo-res").innerHTML = ""; setTimeout(() => $("desc-text").focus(), 50); });
+  $("desc-cancel").addEventListener("click", () => { $("desc-box").hidden = true; $("photo-btn").hidden = false; });
+  $("desc-go").addEventListener("click", () => {
+    const text = $("desc-text").value.trim();
+    if (text.length < 2){ $("desc-text").focus(); toast("Écris ce que tu as mangé"); return; }
+    analyze({text});
+  });
   $("photo-cam").addEventListener("change", onPhoto);
   $("photo-lib").addEventListener("change", onPhoto);
   $("m-name").addEventListener("input", e => { const h = hist.find(m=>m.name.toLowerCase()===e.target.value.trim().toLowerCase()); if (h && !$("m-kcal").value) $("m-kcal").value = h.kcal; });

@@ -270,6 +270,14 @@ async function handleAi(req, res, kind) {
   catch (e) { return sendJson(res, 400, { error: e.code === "too_large" ? "La photo est trop lourde." : "Requête invalide." }); }
   if (!aiAllowed()) return sendJson(res, 429, { error: "Limite d'analyses IA atteinte pour aujourd'hui. Réessaie demain." });
   try {
+    if (kind === "meal" && typeof body.text === "string") {
+      const text = body.text.trim().slice(0, 600);
+      if (text.length < 2) return sendJson(res, 400, { error: "Décris ce que tu as mangé." });
+      const result = await askClaude([{ type: "text", text: `Repas décrit par l'utilisateur (pas de photo) : « ${text} »` }],
+        MEAL_PROMPT + `\n\nIci il n'y a pas de photo : estime d'après la description. Sans quantité précisée, prends une portion normale pour un adulte (au restaurant : une portion de restaurant). Mets "confidence" à "moyenne" par défaut, "bonne" seulement si les quantités sont données, "faible" si c'est très vague. Dans "note", indique comment ajuster si la portion était plus petite ou plus grande. Si le texte ne décrit pas de nourriture ni de boisson, mets is_food à false.`,
+        MEAL_SCHEMA);
+      return sendJson(res, 200, result);
+    }
     if (kind === "meal") {
       const m = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(String(body.image || ""));
       if (!m) return sendJson(res, 400, { error: "Photo illisible." });
