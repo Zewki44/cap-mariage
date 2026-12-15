@@ -1,6 +1,6 @@
 // Mon Cap : garde l'appli en cache pour qu'elle s'ouvre tout de suite, même hors connexion
 // ou pendant que le serveur gratuit de Render se réveille, et affiche les rappels (notifications).
-const CACHE = "mon-cap-v1";
+const CACHE = "mon-cap-v2";
 const ASSETS = ["/manifest.webmanifest", "/icon-180.png", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", e => {

@@ -465,6 +465,7 @@ async function boot(){
   try {
     const r = await fetch("/api/me", {credentials:"same-origin"});
     if (r.status === 401) return toLogin();
+    if (r.status === 410) return location.replace("/?mode=moved"); // ancienne adresse : page « L'appli a déménagé »
     if (r.ok) fresh = await r.json();
   } catch {}
   if (!fresh && !me) { $("view").innerHTML = `<div class="splash"><img src="/icon-192.png" alt=""><p class="note">Pas de connexion. Réessaie dans un instant.</p><button class="btn" type="button" onclick="location.reload()">Réessayer</button></div>`; return; }
