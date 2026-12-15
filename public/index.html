@@ -140,6 +140,28 @@ body.on-setup header.top{display:none}
 .wz-goal small{color:var(--muted);font-size:.88rem}
 .wz-goal:active,.wz-goal.on{border-color:var(--accent);background:var(--accent-soft)}
 .wz-chips{margin:-4px 0 16px}
+.wz-sex{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wz-sex button{border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:12px;font-weight:600;color:var(--fg);min-height:48px}
+.wz-sex button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.wz-photo{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.wz-photo b{display:block} .wz-photo small{color:var(--muted);font-size:.85rem}
+.avatar-pick{position:relative;width:72px;height:72px;border-radius:50%;border:2px dashed var(--accent);background:var(--accent-soft);display:grid;place-items:center;padding:0;overflow:hidden;flex:none;font-size:1.6rem}
+.avatar-pick img{width:100%;height:100%;object-fit:cover}
+.avatar-pick.sm{width:50px;height:50px;border:0;background:transparent;overflow:visible}
+.avatar-pick .edit{position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:var(--surface);border:1px solid var(--line);font-size:.7rem;display:grid;place-items:center;color:var(--muted)}
+.av{position:relative;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;color:#fff;font-family:var(--display);font-weight:700;overflow:hidden;flex:none;vertical-align:middle}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.av.lg{width:50px;height:50px;font-size:1.2rem}
+.av.xs{width:20px;height:20px;font-size:.62rem;margin-right:6px}
+.rk-av{background:transparent!important}
+.fm-n{display:flex;align-items:center}
+.bmi-scale{display:grid;grid-template-columns:3.5fr 6.5fr 5fr 5fr;height:10px;border-radius:999px;overflow:hidden;margin:14px 0 6px}
+.bmi-scale i:nth-child(1){background:#7FB3E6} .bmi-scale i:nth-child(2){background:var(--good)} .bmi-scale i:nth-child(3){background:#E9B44C} .bmi-scale i:nth-child(4){background:var(--bad)}
+.bmi-wrap{position:relative}
+.bmi-pin{position:absolute;top:-4px;width:4px;height:18px;border-radius:2px;background:var(--fg);transform:translateX(-2px);box-shadow:0 0 0 2px var(--surface)}
+.bmi-lbl{display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted)}
+.bmi-big{display:flex;align-items:baseline;gap:10px}
+.bmi-big .num{font-family:var(--display);font-size:2.2rem;font-weight:700;line-height:1}
 .wizard .btn{margin-top:auto}
 .wizard .err{margin-top:8px}
 
@@ -366,6 +388,7 @@ nav.tabbar button[aria-selected="true"]{color:var(--accent);font-weight:600}
   <button type="submit" id="chat-send" aria-label="Envoyer"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button>
 </form>
 <div id="sheet-root"></div>
+<input type="file" id="avatar-file" accept="image/*" hidden>
 <input type="file" id="import-file" accept="application/json,.json" hidden>
 
 <script>
@@ -399,7 +422,7 @@ let tab = "accueil", mealDay = todayIso(), homeDay = todayIso(), toastTimer = nu
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}
 
 /* ---------- Compte : les données vivent sur le serveur, avec une copie sur le téléphone ---------- */
-const localKey = () => `mon-cap:${me ? me.id : 0}`;
+const localKey = () => `mon-cap:${me ? me.id + ":" + encodeURIComponent(String(me.name).toLowerCase()) : 0}`;
 const readLocal = k => { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } catch { return null; } };
 let pushTimer = null, pushing = false, pushAgain = false, dirty = false, serverRev = 0;
 function save(msg){
@@ -446,8 +469,8 @@ async function boot(){
   } catch {}
   if (!fresh && !me) { $("view").innerHTML = `<div class="splash"><img src="/icon-192.png" alt=""><p class="note">Pas de connexion. Réessaie dans un instant.</p><button class="btn" type="button" onclick="location.reload()">Réessayer</button></div>`; return; }
   if (fresh){
-    if (me && me.id !== fresh.id){ setState(empty()); serverRev = 0; dirty = false; } // autre compte sur ce téléphone
-    me = fresh; try { localStorage.setItem("mon-cap:me", JSON.stringify({id: me.id, name: me.name})); } catch {}
+    if (me && (me.id !== fresh.id || me.name !== fresh.name)){ setState(empty()); serverRev = 0; dirty = false; } // autre compte sur ce téléphone
+    me = fresh; try { localStorage.setItem("mon-cap:me", JSON.stringify({id: me.id, name: me.name, avatarV: me.avatarV || 0})); } catch {}
   } else { if (state.profile) coach.launch(); return; } // hors connexion : on garde la copie locale
   const cached = readLocal(localKey());
   if (cached && cached.data){ setState(cached.data); serverRev = cached.rev || 0; dirty = !!cached.dirty; }
@@ -700,6 +723,51 @@ async function disableReminders(){
   state.reminder = {on: false, time: (state.reminder||{}).time || "20:30"}; save("Rappels désactivés"); render();
 }
 
+/* ---------- Photo de profil ---------- */
+function avatarHtml(id, name, v, cls){
+  return `<span class="av ${cls||""}" style="background:${colorOf(id)}">${v ? `<img src="/api/avatar/${id}?v=${v}" alt="" loading="lazy" onerror="this.remove()">` : ""}<b>${initial(name)}</b></span>`;
+}
+function squareImage(file, size){
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.width, img.height), c = document.createElement("canvas"); c.width = c.height = size;
+      c.getContext("2d").drawImage(img, (img.width-side)/2, (img.height-side)/2, side, side, 0, 0, size, size);
+      URL.revokeObjectURL(url); resolve(c.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Impossible de lire cette photo.")); };
+    img.src = url;
+  });
+}
+async function uploadAvatar(dataUrl){
+  const r = await fetch("/api/avatar", {method:"PUT", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body: JSON.stringify({image: dataUrl})});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Photo non enregistrée.");
+  if (me){ me.avatarV = j.avatarV || 0; try { localStorage.setItem("mon-cap:me", JSON.stringify({id: me.id, name: me.name, avatarV: me.avatarV})); } catch {} }
+}
+$("avatar-file").addEventListener("change", async e => {
+  const file = e.target.files && e.target.files[0]; e.target.value = ""; if (!file) return;
+  try {
+    const url = await squareImage(file, 256);
+    if (!state.profile){ setup.photo = url; keepFields(); render(); return; }
+    await uploadAvatar(url); toast("Photo de profil enregistrée ✓"); render();
+  } catch (err) { toast(err.message); }
+});
+
+/* ---------- IMC (indice de masse corporelle) ---------- */
+function viewBmi(){
+  const p = state.profile; if (!p || !p.height) return `<div class="card"><h2>Mon IMC</h2><p class="note" style="margin:0 0 10px">Indique ta taille pour calculer ton IMC.</p><button class="btn ghost block" type="button" data-act="profile-sheet">Compléter mon profil</button></div>`;
+  const m = p.height/100, cur = curKg(), bmi = cur/(m*m), start = p.startWeight/(m*m);
+  const cat = bmi < 18.5 ? ["Sous le poids conseillé","warn"] : bmi < 25 ? ["Poids conseillé","good"] : bmi < 30 ? ["Surpoids","warn"] : ["Obésité","bad"];
+  const lo = 18.5*m*m, hi = 24.9*m*m, pos = clamp((bmi - 15) / (35 - 15) * 100, 0, 100);
+  const diff = bmi - start;
+  return `<div class="card"><h2><span>Mon IMC${help("imc")}</span><span class="pill ${cat[1]}">${cat[0]}</span></h2>
+    <div class="bmi-big"><span class="num">${kg(bmi)}</span><small style="color:var(--muted)">${Math.abs(diff) >= 0.1 ? `${diff < 0 ? "−" : "+"}${kg(Math.abs(diff))} depuis le départ` : "au départ"}</small></div>
+    <div class="bmi-wrap"><div class="bmi-scale" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span class="bmi-pin" style="left:${pos.toFixed(1)}%"></span></div>
+    <div class="bmi-lbl"><span>15</span><span>18,5</span><span>25</span><span>30</span><span>35</span></div>
+    <p class="note">Pour ta taille (${int(p.height)} cm), le poids conseillé va de <b>${kg(lo,0)} à ${kg(hi,0)} kg</b>.${goalType()==="gain" ? " L'IMC ne fait pas la différence entre muscle et graisse : en prenant du muscle, il peut monter sans que ce soit un problème." : ""}</p></div>`;
+}
+
 /* ---------- Famille : classement + discussion ---------- */
 const fam = {people: [], messages: [], lastId: 0, timer: null, loaded: false, err: ""};
 const COLORS = ["#5B4BDB","#1D8F63","#D9822B","#C2362E","#2F80ED","#9B51E0","#E05297","#0FA3B1","#8D6E63","#607D8B"];
@@ -725,7 +793,7 @@ function rankRows(){
   const trend = t => t === "up" ? `<span class="rk-tr up" title="Progresse cette semaine">▲</span>` : t === "down" ? `<span class="rk-tr down" title="Recule cette semaine">▼</span>` : `<span class="rk-tr" title="Stable">●</span>`;
   const rows = people.map((p, i) => { const s = p.stats, isMe = me && p.id === me.id, g = GOALS[s.goalType] || GOALS.lose;
     const active = s.lastActive && Date.now() - s.lastActive < 36*3600e3;
-    return `<div class="rk ${isMe?"me":""}"><div class="rk-m">${medal(i)}</div><div class="rk-av" style="background:${colorOf(p.id)}">${initial(p.name)}${active?`<i class="dot" title="Actif récemment"></i>`:""}</div>
+    return `<div class="rk ${isMe?"me":""}"><div class="rk-m">${medal(i)}</div><div class="rk-av">${avatarHtml(p.id, p.name, p.avatarV)}${active?`<i class="dot" title="Actif récemment"></i>`:""}</div>
       <div class="rk-main"><div class="rk-t">${esc(p.name)}${isMe?` <small>(toi)</small>`:""}</div>
         <div class="rk-s">${g.emoji} ${esc(g.short)} · ${esc(s.eventName||"")}${s.streak?` · 🔥 ${int(s.streak)} j`:""}</div>
         <div class="rk-bar"><span style="width:${clamp(s.progress||0,0,100)}%;background:${colorOf(p.id)}"></span></div></div>
@@ -741,7 +809,8 @@ function msgRows(){
     const sep = day !== prevDay ? `<div class="fm-day">${esc(dayLabel(day))}</div>` : "";
     const showName = !mine && (m.userId !== prevUser || day !== prevDay);
     prevDay = day; prevUser = m.userId;
-    return `${sep}<div class="fm ${mine?"me":""}">${showName?`<div class="fm-n" style="color:${colorOf(m.userId)}">${esc(m.name)}</div>`:""}<div class="bubble ${mine?"me":"ai"}">${esc(m.text).replace(/\n/g,"<br>")}<span class="fm-t">${pad(d.getHours())}:${pad(d.getMinutes())}</span></div></div>`;
+    const person = fam.people.find(x => x.id === m.userId) || {};
+    return `${sep}<div class="fm ${mine?"me":""}">${showName?`<div class="fm-n" style="color:${colorOf(m.userId)}">${avatarHtml(m.userId, m.name, person.avatarV, "xs")}${esc(m.name)}</div>`:""}<div class="bubble ${mine?"me":"ai"}">${esc(m.text).replace(/\n/g,"<br>")}<span class="fm-t">${pad(d.getHours())}:${pad(d.getMinutes())}</span></div></div>`;
   }).join("");
 }
 function paintFamily(scroll){
@@ -856,6 +925,7 @@ const HELP = {
   semaine: ["Moyenne de la semaine", "La moyenne du bilan sur les 7 jours précédents où tu as noté des repas. Multipliée par 7 et divisée par 7 700, elle donne la perte estimée par semaine, à comparer au rythme à tenir."],
   variation: ["Variation du poids", "La moyenne de tes pesées de cette semaine moins celle de la semaine d'avant. Plus fiable qu'une seule pesée."],
   sync: ["Pas depuis l'app Santé", "Apple ne laisse pas les applis web lire Santé directement. On passe donc par un Raccourci Apple : plusieurs fois par jour, il lit tes pas dans Santé et les envoie à ton appli avec ton adresse personnelle (garde-la pour toi). À chaque ouverture, l'appli récupère les pas reçus. Si tu as noté plus de pas à la main, c'est le plus grand nombre qui est gardé."],
+  imc: ["L'IMC", "L'indice de masse corporelle compare ton poids à ta taille : poids (kg) divisé par la taille (m) au carré. Entre 18,5 et 25, on parle de poids conseillé pour la santé. C'est un repère général : il ne tient pas compte des muscles ni de la morphologie. Ce chiffre reste privé, ta famille ne le voit pas."],
   classement: ["Le classement", "Chacun a son propre objectif : on compare donc le pourcentage du chemin parcouru, pas les kilos. Pour « garder mon poids », 100 % veut dire pile au poids de départ. La flèche montre la tendance de la semaine, la flamme 🔥 le nombre de jours d'affilée où la personne a noté un repas ou une pesée. Personne ne voit ton poids, seulement ton pourcentage."],
   paliers: ["Mes paliers", "Ton objectif découpé en étapes plus faciles à viser (5 kg pour perdre, 2 kg pour prendre). « Prévu » : la date où tu devrais l'atteindre pour être pile à l'heure le jour J. « Estimé » : la date calculée d'après ton vrai rythme des 4 dernières semaines. Si l'estimé arrive avant le prévu, tu es en avance."],
   ideas: ["Idées de repas", "L'IA te propose 3 repas qui rentrent dans ce qu'il te reste à manger aujourd'hui, en tenant compte de ce que tu as déjà mangé et de tes goûts (ce que tu as dit à ton coach). Touche « Ajouter » pour l'enregistrer directement dans ton repas."],
@@ -961,7 +1031,7 @@ function shrinkImage(file){
 }
 
 /* ---------- Bienvenue : création du profil en 3 étapes ---------- */
-const setup = {step: 1, goalType: "", eventName: "", date: "", weight: "", amount: ""};
+const setup = {step: 1, goalType: "", eventName: "", date: "", weight: "", amount: "", sex: "", age: "", height: "", photo: ""};
 const EVENT_IDEAS = ["Un mariage", "Les vacances", "Un anniversaire", "Juste pour moi"];
 function viewSetup(){
   const s = setup, first = me ? me.name.split(" ")[0] : "";
@@ -974,12 +1044,19 @@ function viewSetup(){
     <div class="field"><label for="wz-ev">Mon objectif, c'est pour…</label><input id="wz-ev" maxlength="40" placeholder="ex. le mariage de Léa" value="${esc(s.eventName)}"></div>
     <div class="chips wz-chips">${EVENT_IDEAS.map(e=>`<button type="button" data-wz-ev="${esc(e)}">${esc(e)}</button>`).join("")}</div>
     <div class="field"><label for="wz-date">Date</label><input id="wz-date" type="date" min="${addDays(todayIso(),7)}" value="${esc(s.date || addDays(todayIso(), 182))}"></div>`;
-  else body = `<h2>Où en es-tu ?</h2><p class="wz-lead">${s.goalType==="keep" ? "Ton poids d'aujourd'hui sera ta référence." : "On calcule ton rythme et ton budget calories."}</p>
+  else body = `<h2>Ton profil</h2><p class="wz-lead">Pour calculer ton IMC, ce que ton corps brûle et ton budget calories.</p>
+    <div class="wz-photo"><button type="button" class="avatar-pick" data-act="pick-avatar" aria-label="Ajouter une photo de profil">${s.photo ? `<img src="${s.photo}" alt="">` : `<span>📷</span>`}</button><div><b>Photo de profil</b><small>Facultatif · visible par ta famille</small></div></div>
+    <div class="field"><label>Sexe</label><div class="wz-sex" role="group" aria-label="Sexe">
+      <button type="button" data-wz-sex="f" aria-pressed="${s.sex==="f"}">Femme</button><button type="button" data-wz-sex="h" aria-pressed="${s.sex==="h"}">Homme</button></div></div>
+    <div class="grid2">
+      <div class="field"><label for="wz-age">Âge</label><input id="wz-age" inputmode="numeric" placeholder="ex. 30" value="${esc(s.age)}"></div>
+      <div class="field"><label for="wz-h">Taille (cm)</label><input id="wz-h" inputmode="numeric" placeholder="ex. 170" value="${esc(s.height)}"></div>
+    </div>
     <div class="${s.goalType==="keep"?"":"grid2"}">
       <div class="field"><label for="wz-w">Poids aujourd'hui (kg)</label><input id="wz-w" inputmode="decimal" placeholder="ex. 72,4" value="${esc(s.weight)}"></div>
       ${s.goalType==="keep" ? "" : `<div class="field"><label for="wz-a">Kilos à ${s.goalType==="gain"?"prendre":"perdre"}</label><input id="wz-a" inputmode="decimal" placeholder="${s.goalType==="gain"?"ex. 4":"ex. 8"}" value="${esc(s.amount)}"></div>`}
     </div>
-    <p class="note">Tu pourras tout modifier plus tard dans les Réglages. Ton poids reste privé : ta famille ne le verra jamais.</p>`;
+    <p class="note">🔒 Ton poids, ta taille et ton IMC restent privés : ta famille voit seulement ton prénom, ta photo et ton pourcentage de progression.</p>`;
   const next = s.step === 1 ? "" : `<button class="btn block" type="button" data-wz="next">${s.step===3?"C'est parti !":"Continuer"}</button>`;
   return `<div class="wizard">${back}${dots}<div class="wz-body">${body}</div><div class="err" id="wz-err"></div>${next}</div>`;
 }
@@ -990,6 +1067,9 @@ function bindSetup(){
     const map = {"Un mariage":"le mariage", "Les vacances":"les vacances", "Un anniversaire":"mon anniversaire", "Juste pour moi":"mon objectif"};
     $("wz-ev").value = map[b.dataset.wzEv] || b.dataset.wzEv; $("wz-ev").focus();
   }));
+  v.querySelectorAll("[data-wz-sex]").forEach(b => b.addEventListener("click", () => {
+    setup.sex = b.dataset.wzSex; v.querySelectorAll("[data-wz-sex]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  }));
   const back = v.querySelector("[data-wz=back]"); if (back) back.addEventListener("click", () => { keepFields(); setup.step--; render(); });
   const next = v.querySelector("[data-wz=next]"); if (next) next.addEventListener("click", wizardNext);
 }
@@ -998,6 +1078,8 @@ function keepFields(){
   if ($("wz-date")) setup.date = $("wz-date").value;
   if ($("wz-w")) setup.weight = $("wz-w").value;
   if ($("wz-a")) setup.amount = $("wz-a").value;
+  if ($("wz-age")) setup.age = $("wz-age").value;
+  if ($("wz-h")) setup.height = $("wz-h").value;
 }
 function wizardNext(){
   keepFields(); const err = $("wz-err"), s = setup;
@@ -1005,15 +1087,20 @@ function wizardNext(){
     if (!s.date || s.date < addDays(todayIso(), 7)) return void (err.textContent = "Choisis une date dans au moins une semaine.");
     s.step = 3; return render();
   }
-  const sw = num(s.weight), a = s.goalType === "keep" ? 0 : num(s.amount);
+  const sw = num(s.weight), a = s.goalType === "keep" ? 0 : num(s.amount), age = num(s.age), h = num(s.height);
+  if (!s.sex) return void (err.textContent = "Choisis Femme ou Homme (ça change le calcul de ce que ton corps brûle).");
+  if (!(age >= 14 && age < 100)) return void (err.textContent = "Indique ton âge.");
+  if (!(h >= 120 && h < 230)) return void (err.textContent = "Indique ta taille en centimètres, par exemple 170.");
   if (!(sw > 30 && sw < 350)) return void (err.textContent = "Entre ton poids, par exemple 72,4.");
   if (s.goalType !== "keep" && !(a > 0 && a < 60)) return void (err.textContent = `Indique combien de kilos tu veux ${s.goalType==="gain"?"prendre":"perdre"}.`);
   const t = todayIso(), gw = s.goalType === "gain" ? sw + a : s.goalType === "lose" ? sw - a : sw;
   state.profile = {goalType: s.goalType, eventName: s.eventName || "mon objectif", weddingDate: s.date, startDate: t,
-    startWeight: Math.round(sw*10)/10, goalWeight: Math.round(gw*10)/10, kcalGoal: 0, activity: "1.375"};
+    startWeight: Math.round(sw*10)/10, goalWeight: Math.round(gw*10)/10, kcalGoal: 0, activity: "1.375",
+    sex: s.sex, age: Math.round(age), height: Math.round(h)};
   if (!state.weights.some(w=>w.date===t)) state.weights.push({id:uid(), date:t, time:nowTime(), kg:Math.round(sw*10)/10});
-  tab = "accueil"; save("C'est parti ! 🎉"); render(); window.scrollTo(0,0);
-  setTimeout(profileSheet, 700); // pour calculer le budget calories tout de suite
+  const plan = kcalPlan(state.profile); if (plan) state.profile.kcalGoal = plan.target;
+  if (s.photo) uploadAvatar(s.photo).catch(() => toast("La photo n'a pas pu être envoyée. Tu pourras la remettre dans les Réglages."));
+  tab = "accueil"; save(plan ? `C'est parti ! Ton budget : ${int(plan.target)} kcal/jour 🎉` : "C'est parti ! 🎉"); render(); window.scrollTo(0,0);
 }
 
 function viewHome(){
@@ -1230,6 +1317,7 @@ function viewWeight(){
     <div class="legend"><span><i style="background:var(--accent)"></i>Mes pesées</span><span><i style="background:var(--muted);opacity:.7"></i>Trajectoire vers ${kg(p.goalWeight)} kg</span></div>
   </div>
   <button class="btn block" type="button" data-act="add-weight" style="margin-bottom:12px">Noter mon poids</button>
+  ${viewBmi()}
   ${viewMilestones()}
   <div class="card"><h2>Historique</h2>${(() => { const wt = weighTimes(); if (!wt) return "";
       return wt.spread > 180
@@ -1362,7 +1450,7 @@ function viewSettings(){
   const p = state.profile, sug = suggestedKcal(p);
   const type = goalType();
   return `<div class="card account">
-    <div class="avatar" aria-hidden="true">${esc((me ? me.name : "?").slice(0,1).toUpperCase())}</div>
+    <button class="avatar-pick sm" type="button" data-act="pick-avatar" aria-label="Changer ma photo de profil">${me ? avatarHtml(me.id, me.name, me.avatarV, "lg") : ""}<span class="edit">✎</span></button>
     <div class="main"><div class="t">${esc(me ? me.name : "")}</div><div class="m">Connecté · tes données sont gardées en ligne</div></div>
     <a class="btn ghost small" href="/logout">Déconnexion</a>
   </div>
@@ -1629,6 +1717,7 @@ document.addEventListener("click", e => {
   else if (act === "coach-refresh") coach.show(true);
   else if (act === "profile-sheet") profileSheet();
   else if (act === "fam-refresh"){ loadFamily(true).then(() => paintFamily(false)); }
+  else if (act === "pick-avatar") $("avatar-file").click();
   else if (act === "rm-on") enableReminders();
   else if (act === "rm-off") disableReminders();
   else if (act === "rm-test"){ fetch("/api/push/test", {method:"POST", credentials:"same-origin"}).then(r => r.json()).then(j => toast(j.sent ? "Notification envoyée : regarde ton écran 🔔" : "Aucun appareil abonné : réactive les rappels.")).catch(() => toast("Pas de connexion.")); }

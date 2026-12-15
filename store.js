@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS messages (
   text TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_v INTEGER NOT NULL DEFAULT 0;
 CREATE TABLE IF NOT EXISTS app_settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
@@ -58,7 +60,9 @@ class PgStore {
   }
   async q(sql, params) { await this.ready; return (await this.pool.query(sql, params)).rows; }
   async findUser(name) { return (await this.q("SELECT id, name, pass_hash FROM users WHERE name_key=$1", [nameKey(name)]))[0] || null; }
-  async getUser(id) { return (await this.q("SELECT id, name FROM users WHERE id=$1", [id]))[0] || null; }
+  async getUser(id) { const r = (await this.q("SELECT id, name, avatar_v FROM users WHERE id=$1", [id]))[0]; return r ? { id: r.id, name: r.name, avatarV: r.avatar_v } : null; }
+  async setAvatar(id, data) { await this.q("UPDATE users SET avatar=$2, avatar_v=avatar_v+1 WHERE id=$1", [id, data]); }
+  async getAvatar(id) { const r = (await this.q("SELECT avatar FROM users WHERE id=$1", [id]))[0]; return r ? r.avatar : null; }
   async createUser(name, passHash) {
     const r = await this.q("INSERT INTO users (name, name_key, pass_hash) VALUES ($1,$2,$3) ON CONFLICT (name_key) DO NOTHING RETURNING id, name", [name.trim(), nameKey(name), passHash]);
     return r[0] || null;
@@ -75,8 +79,8 @@ class PgStore {
       ON CONFLICT (user_id) DO UPDATE SET stats=EXCLUDED.stats, updated_at=now()`, [id, stats]);
   }
   async family() {
-    return (await this.q(`SELECT u.id, u.name, s.stats, s.updated_at FROM users u LEFT JOIN user_stats s ON s.user_id=u.id ORDER BY u.id`, []))
-      .map(r => ({ id: r.id, name: r.name, stats: r.stats || null, updatedAt: r.updated_at ? new Date(r.updated_at).getTime() : null }));
+    return (await this.q(`SELECT u.id, u.name, u.avatar_v, s.stats, s.updated_at FROM users u LEFT JOIN user_stats s ON s.user_id=u.id ORDER BY u.id`, []))
+      .map(r => ({ id: r.id, name: r.name, avatarV: r.avatar_v, stats: r.stats || null, updatedAt: r.updated_at ? new Date(r.updated_at).getTime() : null }));
   }
   async addMessage(id, text) { return (await this.q("INSERT INTO messages (user_id, text) VALUES ($1,$2) RETURNING id", [id, text]))[0].id; }
   async messages(after, limit) {
@@ -113,7 +117,9 @@ class FileStore {
   }
   flush() { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.file, JSON.stringify(this.db)); }
   async findUser(name) { return this.db.users.find(u => u.name_key === nameKey(name)) || null; }
-  async getUser(id) { const u = this.db.users.find(u => u.id === id); return u ? { id: u.id, name: u.name } : null; }
+  async getUser(id) { const u = this.db.users.find(u => u.id === id); return u ? { id: u.id, name: u.name, avatarV: u.avatar_v || 0 } : null; }
+  async setAvatar(id, data) { const u = this.db.users.find(u => u.id === id); if (u) { u.avatar = data; u.avatar_v = (u.avatar_v || 0) + 1; this.flush(); } }
+  async getAvatar(id) { const u = this.db.users.find(u => u.id === id); return u ? u.avatar || null : null; }
   async createUser(name, passHash) {
     if (await this.findUser(name)) return null;
     const u = { id: ++this.db.seq, name: name.trim(), name_key: nameKey(name), pass_hash: passHash };
@@ -123,7 +129,7 @@ class FileStore {
   async getData(id) { return this.db.data[id] || null; }
   async putData(id, data) { const rev = ((this.db.data[id] && this.db.data[id].rev) || 0) + 1; this.db.data[id] = { data, rev }; this.flush(); return rev; }
   async putStats(id, stats) { this.db.stats[id] = { stats, at: Date.now() }; this.flush(); }
-  async family() { return this.db.users.map(u => ({ id: u.id, name: u.name, stats: (this.db.stats[u.id] || {}).stats || null, updatedAt: (this.db.stats[u.id] || {}).at || null })); }
+  async family() { return this.db.users.map(u => ({ id: u.id, name: u.name, avatarV: u.avatar_v || 0, stats: (this.db.stats[u.id] || {}).stats || null, updatedAt: (this.db.stats[u.id] || {}).at || null })); }
   async addMessage(id, text) { const m = { id: ++this.db.msgSeq, userId: id, text, at: Date.now() }; this.db.messages.push(m); this.flush(); return m.id; }
   async messages(after, limit) {
     return this.db.messages.filter(m => m.id > (after || 0)).slice(-limit)

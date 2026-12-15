@@ -198,7 +198,13 @@ http.createServer(async (req, res) => {
       if (!user) return sendJson(res, 401, { error: "Session expirée : rouvre l'appli et reconnecte-toi." });
       const route = req.method + " " + url.pathname;
       switch (route) {
-        case "GET /api/me": return sendJson(res, 200, { id: user.id, name: user.name, ai: aiEnabled() });
+        case "GET /api/me": return sendJson(res, 200, { id: user.id, name: user.name, avatarV: user.avatarV || 0, ai: aiEnabled() });
+        case "PUT /api/avatar": {
+          const body = await readJson(req, 400 * 1024), img = String(body.image || "");
+          if (img === "") { await store.setAvatar(user.id, null); return sendJson(res, 200, { ok: true }); }
+          if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(img) || img.length > 300 * 1024) return sendJson(res, 400, { error: "Photo invalide ou trop lourde." });
+          await store.setAvatar(user.id, img); return sendJson(res, 200, { ok: true, avatarV: (await store.getUser(user.id)).avatarV });
+        }
         case "GET /api/data": { const d = await store.getData(user.id); return sendJson(res, 200, d || { data: null, rev: 0 }); }
         case "PUT /api/data": {
           const body = await readJson(req, 3 * 1024 * 1024);
@@ -241,6 +247,13 @@ http.createServer(async (req, res) => {
           const [status, out] = await runAi(kind, body, user.id);
           return sendJson(res, status, out);
         }
+      }
+      const am = /^\/api\/avatar\/(\d+)$/.exec(url.pathname);
+      if (req.method === "GET" && am) {
+        const data = await store.getAvatar(Number(am[1]));
+        if (!data) { res.writeHead(404, SECURITY); return res.end(); }
+        res.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=604800", ...SECURITY });
+        return res.end(Buffer.from(data.split(",")[1], "base64"));
       }
       return sendJson(res, 404, { error: "Introuvable" });
     }
