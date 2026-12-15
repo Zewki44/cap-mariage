@@ -109,6 +109,23 @@ button{font:inherit;font-weight:600;font-size:1rem;border:0;border-radius:14px;p
 </body></html>`;
 }
 
+function movedPage(to) {
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mon Cap a déménagé</title><meta name="robots" content="noindex">
+<style>:root{--bg:#F6F5FB;--surface:#fff;--line:#DCD9EC;--fg:#1C1B2E;--muted:#66637F;--accent:#5B4BDB}
+@media (prefers-color-scheme:dark){:root{--bg:#12111F;--surface:#1B1A2C;--line:#312F49;--fg:#ECEAF8;--muted:#A3A0BE;--accent:#9C90FF;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font-family:-apple-system,"Segoe UI",system-ui,sans-serif;padding:24px 16px}
+.box{width:min(420px,100%);background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:26px 22px;text-align:center}
+img{width:72px;height:72px;border-radius:18px}h1{margin:12px 0 6px;font-size:1.6rem}p{color:var(--muted);line-height:1.5;margin:0 0 14px}
+a.btn{display:block;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;border-radius:14px;padding:15px;margin:6px 0 16px}
+ol{text-align:left;color:var(--muted);line-height:1.6;padding-left:20px;margin:0}</style></head><body><div class="box">
+<img src="/icon-192.png" alt=""><h1>Mon Cap a déménagé 🚚</h1>
+<p>L'appli a une nouvelle adresse. Tes données sont gardées dans ton compte : tu les retrouves en te connectant.</p>
+<a class="btn" href="${esc(to)}">Ouvrir Mon Cap</a>
+<ol><li>Ouvre le lien ci-dessus dans <b>Safari</b> et connecte-toi.</li><li>Touche <b>Partager</b> puis <b>Sur l'écran d'accueil</b> pour installer la nouvelle icône.</li><li>Tu peux supprimer l'ancienne icône.</li></ol>
+</div></body></html>`;
+}
+
 /* ---------- Utilitaires HTTP ---------- */
 function send(res, status, body, headers = {}) { res.writeHead(status, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY, ...headers }); res.end(body); }
 function sendJson(res, status, obj) { res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...SECURITY }); res.end(JSON.stringify(obj)); }
@@ -148,6 +165,12 @@ http.createServer(async (req, res) => {
     if (PUBLIC_FILES[url.pathname]) {
       res.writeHead(200, { "Content-Type": PUBLIC_FILES[url.pathname], "Cache-Control": url.pathname === "/sw.js" ? "no-cache" : "public, max-age=86400", ...SECURITY });
       return res.end(fileCache[url.pathname]);
+    }
+    // Ancienne adresse : l'appli a déménagé (variable REDIRECT_TO sur l'ancien service Render).
+    if (process.env.REDIRECT_TO) {
+      const to = process.env.REDIRECT_TO.replace(/\/$/, "");
+      if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/cron/")) return sendJson(res, 410, { error: "L'appli a déménagé : " + to });
+      return send(res, 200, movedPage(to));
     }
     if (storeError) return send(res, 503, authPage("login", "L'appli est en cours de mise à jour. Réessaie dans quelques minutes."));
 

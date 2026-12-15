@@ -11,4 +11,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Envoyer les rappels
-        run: curl -fsS --max-time 120 --retry 2 --retry-delay 30 https://cap-mariage.onrender.com/cron/remind || true
+        run: curl -fsS --max-time 120 --retry 2 --retry-delay 30 https://mon-cap.onrender.com/cron/remind || true
