@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Cap Mariage</title>
+<title>Mon Cap</title>
 <meta name="theme-color" content="#F6F5FB" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12111F" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Cap Mariage">
+<meta name="apple-mobile-web-app-title" content="Mon Cap">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="icon" href="/icon-192.png">
@@ -119,6 +119,69 @@ header.top .date{font-size:.85rem;color:var(--muted)}
 .quick button small{font-weight:400;color:var(--muted);font-size:.7rem}
 .quick button:active{background:var(--accent-soft);border-color:var(--accent)}
 /* Bilan calorique */
+/* Démarrage */
+.splash{min-height:60vh;display:grid;place-items:center;align-content:center;gap:18px}
+.splash img{width:72px;height:72px;border-radius:18px;box-shadow:0 10px 30px rgba(91,75,219,.3)}
+@media (prefers-reduced-motion:no-preference){.splash img{animation:breathe 1.6s ease-in-out infinite}@keyframes breathe{50%{transform:scale(.94)}}}
+
+/* Bienvenue en 3 étapes */
+body.on-setup header.top{display:none}
+.wizard{min-height:calc(100vh - 60px);display:flex;flex-direction:column;padding-block:28px 12px}
+.wz-back{align-self:flex-start;border:0;background:transparent;color:var(--accent);font-weight:600;padding:6px 0;margin-bottom:6px}
+.wz-dots{display:flex;gap:6px;margin-bottom:22px}
+.wz-dots i{height:6px;flex:1;border-radius:999px;background:var(--surface-2)}
+.wz-dots i.on{background:var(--accent)}
+.wz-body h2{font-size:1.9rem;line-height:1.15;margin-bottom:8px}
+.wz-lead{color:var(--muted);margin:0 0 20px;font-size:1.02rem;line-height:1.45}
+.wz-goals{display:grid;gap:12px}
+.wz-goal{display:flex;align-items:center;gap:14px;text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:18px;padding:18px 16px;color:var(--fg)}
+.wz-goal .e{font-size:2rem;width:52px;height:52px;border-radius:14px;background:var(--accent-soft);display:grid;place-items:center;flex:none}
+.wz-goal b{display:block;font-family:var(--display);font-size:1.1rem}
+.wz-goal small{color:var(--muted);font-size:.88rem}
+.wz-goal:active,.wz-goal.on{border-color:var(--accent);background:var(--accent-soft)}
+.wz-chips{margin:-4px 0 16px}
+.wizard .btn{margin-top:auto}
+.wizard .err{margin-top:8px}
+
+/* Accueil */
+.hero-top{display:flex;justify-content:space-between;gap:8px;margin-bottom:12px;font-size:.8rem;font-weight:600}
+.hero-top span{background:rgba(255,255,255,.18);border-radius:999px;padding:4px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
+.segmented{display:grid;grid-template-columns:1fr 1fr;background:var(--surface-2);border-radius:14px;padding:4px;margin-bottom:12px}
+.segmented button{border:0;background:transparent;padding:10px;border-radius:11px;font-weight:600;color:var(--muted)}
+.segmented button[aria-selected="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.account{display:flex;align-items:center;gap:12px}
+.account .avatar{width:46px;height:46px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:1.2rem;flex:none}
+.account .main{flex:1;min-width:0}
+.account .t{font-weight:700;font-size:1.05rem}
+.account .m{font-size:.82rem;color:var(--muted)}
+.account .btn{text-decoration:none;display:inline-grid;place-items:center}
+
+/* Famille */
+.iconlink{border:0;background:transparent;color:var(--accent);font-weight:600;font-size:.82rem;font-family:var(--body);padding:4px 0}
+.rk{display:grid;grid-template-columns:30px 40px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rk:last-of-type{border-bottom:0}
+.rk.me{background:var(--accent-soft);margin:0 -10px;padding:10px;border-radius:14px;border-bottom:0}
+.rk-m{font-size:1.35rem;text-align:center}
+.rk-n{font-size:.95rem;font-weight:700;color:var(--muted)}
+.rk-av{position:relative;width:40px;height:40px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:700;font-family:var(--display)}
+.rk-av .dot{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:var(--good);border:2px solid var(--surface)}
+.rk-t{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk-t small{font-weight:500;color:var(--muted)}
+.rk-s{font-size:.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk-bar{height:6px;border-radius:999px;background:var(--surface-2);margin-top:5px;overflow:hidden}
+.rk-bar span{display:block;height:100%;border-radius:999px}
+.rk-p{font-family:var(--display);font-weight:700;font-size:1.1rem;text-align:right}
+.rk-tr{display:block;font-size:.62rem;color:var(--muted);text-align:right}
+.rk-tr.up{color:var(--good)} .rk-tr.down{color:var(--bad)}
+.fm-h{font-size:1.05rem;margin:18px 2px 10px}
+.fm-list{display:flex;flex-direction:column;gap:6px}
+.fm{display:flex;flex-direction:column;align-items:flex-start}
+.fm.me{align-items:flex-end}
+.fm-n{font-size:.75rem;font-weight:700;margin:6px 10px 2px}
+.fm .bubble{max-width:82%}
+.fm-t{display:inline-block;margin-left:8px;font-size:.68rem;opacity:.6;vertical-align:-1px}
+.fm-day{align-self:center;font-size:.72rem;color:var(--muted);background:var(--surface-2);border-radius:999px;padding:3px 10px;margin:8px 0 4px}
+
 /* Chat */
 .gear{border:0;background:transparent;color:var(--muted);width:44px;height:44px;border-radius:12px;display:grid;place-items:center;margin-bottom:-6px}
 .gear svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -142,12 +205,12 @@ body.on-coach .toast{bottom:calc(var(--tabbar) + env(safe-area-inset-bottom,0px)
 .chg.applied .chg-l,.chg.ignored .chg-l,.chg.invalid .chg-l{margin-bottom:2px}
 .ideas{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 .ideas button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 12px;font-size:.88rem;color:var(--accent);font-weight:500}
-#chatbar{position:fixed;left:0;right:0;bottom:calc(var(--tabbar) + env(safe-area-inset-bottom,0px));z-index:19;display:flex;gap:8px;align-items:flex-end;
+#chatbar,#fambar{position:fixed;left:0;right:0;bottom:calc(var(--tabbar) + env(safe-area-inset-bottom,0px));z-index:19;display:flex;gap:8px;align-items:flex-end;
   padding:10px max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px));background:var(--bg);border-top:1px solid var(--line)}
-#chatbar textarea{flex:1;min-width:0;resize:none;border:1px solid var(--line);background:var(--surface);border-radius:20px;padding:11px 14px;font-size:16px;line-height:1.35;max-height:140px;font-family:inherit;color:inherit}
-#chatbar button{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center}
-#chatbar button:disabled{opacity:.45}
-#chatbar svg{width:20px;height:20px;fill:currentColor}
+#chatbar textarea,#fambar textarea{flex:1;min-width:0;resize:none;border:1px solid var(--line);background:var(--surface);border-radius:20px;padding:11px 14px;font-size:16px;line-height:1.35;max-height:140px;font-family:inherit;color:inherit}
+#chatbar button,#fambar button{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center}
+#chatbar button:disabled,#fambar button:disabled{opacity:.45}
+#chatbar svg,#fambar svg{width:20px;height:20px;fill:currentColor}
 .w-time{display:inline-block;font-weight:500;font-size:.78rem;color:var(--muted);background:var(--surface-2);border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:1px}
 /* Guide synchro */
 #sync-url{font-size:13px;color:var(--muted)}
@@ -280,7 +343,7 @@ nav.tabbar button[aria-selected="true"]{color:var(--accent);font-weight:600}
 <body>
 <div class="wrap">
   <header class="top">
-    <div><h1 id="page-title">Cap Mariage</h1><div class="date" id="today-lbl"></div></div>
+    <div><h1 id="page-title">Mon Cap</h1><div class="date" id="today-lbl"></div></div>
     <button class="gear" type="button" id="gear" data-tab="reglages" aria-label="Réglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </header>
   <main id="view"></main>
@@ -288,12 +351,16 @@ nav.tabbar button[aria-selected="true"]{color:var(--accent);font-weight:600}
 
 <nav class="tabbar" id="tabbar" role="tablist">
   <button role="tab" data-tab="accueil" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
-  <button role="tab" data-tab="poids" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 9a5 5 0 0 1 8 0M12 9l1.5-2"/></svg>Poids</button>
   <button role="tab" data-tab="repas" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 0-3 2-3 5s1 4 3 4v9"/></svg>Repas</button>
-  <button role="tab" data-tab="sport" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M4 9l5-5M15 20l5-5M2.5 10.5l3 3M10.5 2.5l3 3M10.5 18.5l3 3M18.5 10.5l3 3"/></svg>Sport</button>
+  <button role="tab" data-tab="poids" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>Suivi</button>
+  <button role="tab" data-tab="famille" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.8.2 5 2.5 5 5.8"/></svg>Famille</button>
   <button role="tab" data-tab="coach" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/><path d="M9 11.5h.01M12 11.5h.01M15 11.5h.01" stroke-width="2.6"/></svg>Coach</button>
 </nav>
 
+<form id="fambar" class="msgbar" hidden novalidate>
+  <textarea id="fam-input" rows="1" maxlength="1000" placeholder="Écris à la famille…" aria-label="Message à la famille"></textarea>
+  <button type="submit" id="fam-send" aria-label="Envoyer"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button>
+</form>
 <form id="chatbar" hidden novalidate>
   <textarea id="chat-input" rows="1" maxlength="1000" placeholder="Pose ta question à ton coach…" aria-label="Message au coach"></textarea>
   <button type="submit" id="chat-send" aria-label="Envoyer"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button>
@@ -304,7 +371,6 @@ nav.tabbar button[aria-selected="true"]{color:var(--accent);font-weight:600}
 <script>
 (() => {
 "use strict";
-const KEY = "cap-mariage-v1";
 const MEALS = [["petitdej","Petit-déj"],["dejeuner","Déjeuner"],["diner","Dîner"],["collation","Collation"],["boisson","Boissons"]];
 const DRINKS = [["Eau",0,"💧"],["Eau + sirop",50,"🧃"],["Café",5,"☕"],["Café au lait",45,"☕"],["Thé",2,"🍵"],["Soda 33 cl",140,"🥤"],["Soda zéro 33 cl",1,"🥤"],["Jus d'orange 25 cl",110,"🍊"],["Verre de vin",85,"🍷"],["Bière 25 cl",105,"🍺"]];
 const SPORTS = ["Marche","Marche inclinée","Course","Vélo","Musculation","Natation","Fitness / cours","Danse","Autre"];
@@ -327,15 +393,99 @@ const dayLabel = s => { const t = todayIso(); if (s===t) return "Aujourd'hui"; i
 const shortDate = s => parse(s).toLocaleDateString("fr-FR",{day:"numeric",month:"short"});
 
 /* ---------- état ---------- */
-const empty = () => ({profile:null, weights:[], meals:[], workouts:[], steps:{}});
-let state = empty();
-try { const raw = localStorage.getItem(KEY); if (raw) state = Object.assign(empty(), JSON.parse(raw)); } catch {}
+const empty = () => ({profile:null, weights:[], meals:[], workouts:[], steps:{}, chat:[]});
+let state = empty(), me = null;
 let tab = "accueil", mealDay = todayIso(), homeDay = todayIso(), toastTimer = null;
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}
 
+/* ---------- Compte : les données vivent sur le serveur, avec une copie sur le téléphone ---------- */
+const localKey = () => `mon-cap:${me ? me.id : 0}`;
+const readLocal = k => { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } catch { return null; } };
+let pushTimer = null, pushing = false, pushAgain = false, dirty = false, serverRev = 0;
 function save(msg){
-  try { localStorage.setItem(KEY, JSON.stringify(state)); if (msg) toast(msg); }
-  catch { toast("Impossible d'enregistrer sur cet appareil."); }
+  try { localStorage.setItem(localKey(), JSON.stringify({rev: serverRev, dirty: true, data: state})); } catch {}
+  dirty = true; clearTimeout(pushTimer); pushTimer = setTimeout(pushData, 1200);
+  if (msg) toast(msg);
+}
+async function pushData(){
+  if (!me) return;
+  if (pushing){ pushAgain = true; return; }
+  pushing = true; pushAgain = false;
+  try {
+    const res = await fetch("/api/data", {method:"PUT", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body: JSON.stringify({data: state})});
+    if (res.status === 401) return toLogin();
+    if (res.ok){ serverRev = (await res.json()).rev; if (!pushAgain){ dirty = false; try { localStorage.setItem(localKey(), JSON.stringify({rev: serverRev, dirty: false, data: state})); } catch {} } }
+  } catch {} finally { pushing = false; if (pushAgain || dirty) { clearTimeout(pushTimer); pushTimer = setTimeout(pushData, pushAgain ? 300 : 15000); } }
+  pushStats();
+}
+async function pullData(){ // reprend la version du serveur si un autre appareil l'a modifiée
+  if (!me || dirty) return false;
+  try {
+    const res = await fetch("/api/data", {credentials:"same-origin"}); if (!res.ok) return false;
+    const d = await res.json();
+    if (d.data && d.rev > serverRev){ setState(d.data); serverRev = d.rev; try { localStorage.setItem(localKey(), JSON.stringify({rev: serverRev, dirty: false, data: state})); } catch {} return true; }
+  } catch {}
+  return false;
+}
+function setState(d){ state = Object.assign(empty(), d); chat = state.chat || (state.chat = []); }
+const toLogin = () => { try { localStorage.removeItem("mon-cap:me"); } catch {} location.replace("/?mode=login"); };
+async function boot(){
+  // 1) Affichage immédiat avec la copie du téléphone (le serveur gratuit peut mettre du temps à se réveiller).
+  const lastMe = readLocal("mon-cap:me");
+  if (lastMe && lastMe.id){
+    me = lastMe; const c = readLocal(localKey());
+    if (c && c.data){ setState(c.data); serverRev = c.rev || 0; dirty = !!c.dirty; if (state.profile){ tab = "accueil"; render(); } }
+  }
+  if (!state.profile) $("view").innerHTML = `<div class="splash"><img src="/icon-192.png" alt=""><span class="skel" style="width:120px"></span></div>`;
+  // 2) Vérification du compte auprès du serveur.
+  let fresh = null;
+  try {
+    const r = await fetch("/api/me", {credentials:"same-origin"});
+    if (r.status === 401) return toLogin();
+    if (r.ok) fresh = await r.json();
+  } catch {}
+  if (!fresh && !me) { $("view").innerHTML = `<div class="splash"><img src="/icon-192.png" alt=""><p class="note">Pas de connexion. Réessaie dans un instant.</p><button class="btn" type="button" onclick="location.reload()">Réessayer</button></div>`; return; }
+  if (fresh){
+    if (me && me.id !== fresh.id){ setState(empty()); serverRev = 0; dirty = false; } // autre compte sur ce téléphone
+    me = fresh; try { localStorage.setItem("mon-cap:me", JSON.stringify({id: me.id, name: me.name})); } catch {}
+  } else { if (state.profile) coach.launch(); return; } // hors connexion : on garde la copie locale
+  const cached = readLocal(localKey());
+  if (cached && cached.data){ setState(cached.data); serverRev = cached.rev || 0; dirty = !!cached.dirty; }
+  let server = null;
+  try { const r = await fetch("/api/data", {credentials:"same-origin"}); if (r.ok) server = await r.json(); } catch {}
+  if (server && server.data && (!cached || (!cached.dirty && server.rev > (cached.rev || 0)))){ setState(server.data); serverRev = server.rev; dirty = false; }
+  else if (server && !server.data){
+    // Premier passage sur ce compte : on récupère les données de l'ancienne version (Cap Mariage) s'il y en a sur ce téléphone.
+    // Une seule fois par téléphone : le premier compte connecté récupère ces données, jamais les suivants.
+    const legacy = readLocal("cap-mariage-v1"), already = (() => { try { return localStorage.getItem("cap-mariage-v1:migrated"); } catch { return "1"; } })();
+    if (!state.profile && legacy && legacy.profile && !already){
+      setState(legacy); const oldChat = readLocal("cap-mariage-chat"); if (Array.isArray(oldChat)) state.chat = chat = oldChat.slice(-60);
+      state.migratedAt = Date.now(); save(); setTimeout(() => toast("Tes données ont été transférées dans ton compte ✓"), 600);
+      try { localStorage.setItem("cap-mariage-v1:migrated", String(me.id)); } catch {}
+    } else if (state.profile) save();
+  }
+  if (dirty) pushData();
+  if (state.profile) coach.launch(); else render();
+}
+
+/* ---------- Statistiques partagées avec la famille (jamais le poids) ---------- */
+let lastStats = "";
+function pushStats(){
+  if (!me || !state.profile) return;
+  const pi = progressInfo(), w = weekSummary();
+  const trend = w.delta == null ? "flat" : (pi.dir === 0 ? (Math.abs(w.delta) <= .3 ? "flat" : w.delta > 0 ? "up" : "down") : (w.delta * pi.dir > .1 ? "up" : w.delta * pi.dir < -.1 ? "down" : "flat"));
+  const stats = {goalType: goalType(), eventName: eventName(), progress: Math.round(pi.pct), trend, daysLeft: pi.daysLeft, streak: logStreak(), lastActive: Date.now()};
+  const sig = JSON.stringify({...stats, lastActive: 0});
+  if (sig === lastStats && Date.now() - (pushStats.at || 0) < 3600e3) return;
+  lastStats = sig; pushStats.at = Date.now();
+  fetch("/api/stats", {method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body: JSON.stringify({stats})}).catch(()=>{});
+}
+// Série : jours d'affilée (jusqu'à hier ou aujourd'hui) avec au moins un repas ou une pesée notés.
+function logStreak(){
+  const t = todayIso(), has = d => state.meals.some(m=>m.date===d) || state.weights.some(w=>w.date===d);
+  let n = 0, d = has(t) ? t : addDays(t,-1);
+  while (has(d) && n < 999){ n++; d = addDays(d,-1); }
+  return n;
 }
 function toast(t){
   let el = document.querySelector(".toast");
@@ -346,6 +496,32 @@ function toast(t){
 /* ---------- calculs ---------- */
 const sortedWeights = () => [...state.weights].sort((a,b)=>a.date.localeCompare(b.date));
 function latestWeight(){ const w = sortedWeights(); return w.length ? w[w.length-1] : null; }
+
+/* ---------- Objectif : perdre (lose), garder (keep) ou prendre (gain) ---------- */
+const GOALS = {
+  lose: {label:"Perdre du poids", short:"Perdre", emoji:"📉", desc:"Maigrir à un rythme sain, sans se priver."},
+  keep: {label:"Garder mon poids", short:"Garder", emoji:"⚖️", desc:"Rester stable et manger équilibré."},
+  gain: {label:"Prendre du poids / du muscle", short:"Prendre", emoji:"💪", desc:"Prendre de la masse avec assez de protéines."},
+};
+const goalType = () => (state.profile && GOALS[state.profile.goalType]) ? state.profile.goalType : "lose";
+// Profils de la première version (sans nom d'événement) : c'était le mariage.
+const eventName = () => { const p = state.profile || {}; return (p.eventName && p.eventName.trim()) || (p.goalType ? "mon objectif" : "le mariage"); };
+const eventEmoji = () => /mariage|noces/i.test(eventName()) ? "💍" : /vacances|plage|été/i.test(eventName()) ? "🏖️" : "🏁";
+const dirOf = t => t === "lose" ? -1 : t === "gain" ? 1 : 0;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+function progressInfo(){
+  const p = state.profile, t = todayIso(), last = latestWeight(), cur = last ? last.kg : p.startWeight;
+  const type = goalType(), dir = dirOf(type), daysLeft = daysBetween(t, p.weddingDate), weeksLeft = Math.max(daysLeft/7, 0.01);
+  if (dir === 0){
+    const drift = cur - p.startWeight;
+    return {type, dir, cur, daysLeft, drift, pct: clamp(100 - Math.abs(drift)*40, 0, 100), remain: 0, pace: 0, gap: 0, tgt: p.startWeight, total: 0, done: 0};
+  }
+  const total = (p.goalWeight - p.startWeight) * dir, done = (cur - p.startWeight) * dir, remain = (p.goalWeight - cur) * dir;
+  const tgt = targetAt(t);
+  return {type, dir, cur, daysLeft, total, done, remain, pct: total > 0 ? clamp(done/total*100, 0, 100) : 0,
+    pace: remain > 0 ? remain/weeksLeft : 0, tgt, gap: (tgt - cur) * dir};
+}
+const signedKg = (v, dir) => (dir < 0 ? "−" : "+") + kg(Math.abs(v));
 function targetAt(dateStr){
   const p = state.profile; const total = daysBetween(p.startDate, p.weddingDate);
   if (total <= 0) return p.goalWeight;
@@ -384,35 +560,40 @@ function weekBalance(){
   const avg = days.reduce((s,x)=>s+x,0)/days.length;
   return {avg, days: days.length, kgWeek: -avg*7/7700};
 }
-/* Budget conseillé : ce que le corps brûle (selon le niveau d'activité), moins un déficit
-   calé sur le rythme à tenir jusqu'au mariage (entre 400 et 1000 kcal/jour), jamais sous un plancher sûr. */
+/* Budget conseillé : ce que le corps brûle (selon le niveau d'activité), ajusté selon l'objectif :
+   perdre → déficit calé sur le rythme à tenir (400 à 1000 kcal/jour, jamais sous un plancher sûr) ;
+   garder → autant que ce qui est brûlé ; prendre → léger surplus (250 à 500 kcal/jour). */
 function kcalPlan(p){
   if (!p || !p.sex || !p.age || !p.height) return null;
   const b = bmr(); const burn = b * (Number(p.activity)||1.375);
-  const last = latestWeight(), cur = last ? last.kg : p.startWeight;
-  const daysLeft = Math.max(7, daysBetween(todayIso(), p.weddingDate));
-  const pace = Math.max(0, (cur - p.goalWeight) / (daysLeft/7));
-  const deficit = Math.min(1000, Math.max(400, pace * 7700 / 7));
-  const floor = p.sex==="h" ? 1500 : 1200;
-  const target = Math.max(floor, Math.round((burn - deficit)/50)*50);
-  return {burn: Math.round(burn/50)*50, target, kgWeek: (burn - target)*7/7700};
+  const last = latestWeight(), cur = last ? last.kg : p.startWeight, type = goalType();
+  const weeks = Math.max(7, daysBetween(todayIso(), p.weddingDate)) / 7;
+  let target;
+  if (type === "keep") target = Math.round(burn/50)*50;
+  else if (type === "gain"){ const pace = Math.max(0, (p.goalWeight - cur) / weeks); target = Math.round((burn + clamp(pace*7700/7, 250, 500))/50)*50; }
+  else { const pace = Math.max(0, (cur - p.goalWeight) / weeks); target = Math.max(p.sex==="h" ? 1500 : 1200, Math.round((burn - clamp(pace*7700/7, 400, 1000))/50)*50); }
+  return {burn: Math.round(burn/50)*50, target, kgWeek: Math.abs(burn - target)*7/7700};
 }
 const suggestedKcal = p => { const x = kcalPlan(p); return x ? x.target : null; };
 
 /* ---------- rendu ---------- */
 function render(){
   $("today-lbl").textContent = new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
-  document.querySelectorAll("#tabbar button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab===tab)));
+  const tabKey = tab === "sport" ? "poids" : tab;
+  document.querySelectorAll("#tabbar button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab===tabKey)));
   $("tabbar").hidden = !state.profile;
-  const v = $("view");
-  if (!state.profile){ $("page-title").textContent = "Cap Mariage"; v.innerHTML = viewSetup(); return; }
-  const titles = {accueil:"Cap Mariage", poids:"Poids", repas:"Repas", sport:"Sport", reglages:"Réglages", coach:"Mon coach"};
-  document.body.classList.toggle("on-coach", tab === "coach");
   $("gear").hidden = !state.profile;
-  if (tab === "coach"){ $("page-title").textContent = titles.coach; viewCoach(); return; }
-  chatBar(false);
-  $("page-title").textContent = titles[tab];
-  v.innerHTML = tab==="accueil" ? viewHome() : tab==="poids" ? viewWeight() : tab==="repas" ? viewMeals() : tab==="sport" ? viewSport() : viewSettings();
+  const v = $("view");
+  document.body.classList.toggle("on-setup", !state.profile);
+  if (!state.profile){ $("page-title").textContent = "Mon Cap"; chatBar(false); familyBar(false); v.innerHTML = viewSetup(); bindSetup(); return; }
+  const titles = {accueil: me ? `Salut ${me.name.split(" ")[0]} 👋` : "Mon Cap", poids:"Mon suivi", sport:"Mon suivi", repas:"Repas", reglages:"Réglages", coach:"Mon coach", famille:"Famille"};
+  document.body.classList.toggle("on-coach", tab === "coach" || tab === "famille");
+  $("page-title").textContent = titles[tab] || "Mon Cap";
+  if (tab === "coach"){ familyBar(false); viewCoach(); return; }
+  if (tab === "famille"){ chatBar(false); viewFamily(); return; }
+  chatBar(false); familyBar(false);
+  const seg = (tab==="poids"||tab==="sport") ? `<div class="segmented" role="tablist"><button type="button" data-seg="poids" aria-selected="${tab==="poids"}">Poids</button><button type="button" data-seg="sport" aria-selected="${tab==="sport"}">Sport &amp; pas</button></div>` : "";
+  v.innerHTML = seg + (tab==="accueil" ? viewHome() : tab==="poids" ? viewWeight() : tab==="repas" ? viewMeals() : tab==="sport" ? viewSport() : viewSettings());
   if (tab === "accueil") coach.show(false);
   if (tab === "reglages") loadSyncLink();
 }
@@ -459,25 +640,140 @@ function viewStepsSync(){
         <li>Touche <b>Afficher plus</b>, puis <b>Grouper par</b> → <b>Jour</b>. C'est important : ça évite de compter deux fois les pas de l'iPhone et de la montre.</li>
         <li>Ajoute l'action <b>Obtenir les détails des échantillons de santé</b> et choisis <b>Valeur</b>.</li>
         <li>Ajoute l'action <b>Obtenir le contenu de l'URL</b>. Touche le champ de l'adresse, <b>colle l'adresse copiée</b> ci-dessus, puis, tout à la fin, touche <b>Valeur</b> dans la barre au-dessus du clavier pour l'ajouter derrière <b>steps=</b>.</li>
-        <li>En haut, renomme le raccourci <b>Pas Cap Mariage</b> et touche <b>OK</b>.</li>
+        <li>En haut, renomme le raccourci <b>Pas Mon Cap</b> et touche <b>OK</b>.</li>
         <li>Teste-le en le touchant : la première fois, autorise l'accès à Santé. Un message <b>« OK : … pas enregistrés »</b> doit s'afficher.</li>
       </ol>
       <p class="g-h">2. Le lancer automatiquement</p>
       <ol>
         <li>Dans Raccourcis, onglet <b>Automatisation</b>, touche <b>+</b> (ou <b>Nouvelle automatisation</b>).</li>
         <li>Choisis <b>Heure de la journée</b>, mets <b>12:00</b>, <b>Quotidiennement</b>, et coche <b>Exécuter immédiatement</b>. Désactive <b>Avertir lors de l'exécution</b>.</li>
-        <li>Touche <b>Suivant</b> et choisis <b>Pas Cap Mariage</b>.</li>
+        <li>Touche <b>Suivant</b> et choisis <b>Pas Mon Cap</b>.</li>
         <li>Recommence pour <b>18:00</b> et <b>22:30</b>.</li>
       </ol>
       <p class="note">Les noms peuvent varier un peu selon ta version d'iOS. Si tu bloques à une étape, demande à ton coach ou à moi.</p>
     </details></div>`;
 }
 
+/* ---------- Rappels du soir (notifications) ---------- */
+const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const REMIND_TIMES = ["19:00","19:30","20:00","20:30","21:00","21:30","22:00","22:30"];
+function viewReminders(){
+  const r = state.reminder || {}, on = !!r.on && pushSupported() && Notification.permission === "granted";
+  let body;
+  if (!pushSupported()) body = isStandalone()
+    ? `<p class="note" style="margin:0">Ton téléphone ne permet pas les notifications pour cette appli. Sur iPhone, il faut iOS 16.4 ou plus récent (Réglages → Général → Mise à jour logicielle).</p>`
+    : `<p class="note" style="margin:0">Pour recevoir les rappels, installe d'abord l'appli sur ton écran d'accueil (Safari → Partager → « Sur l'écran d'accueil »), puis ouvre-la depuis son icône.</p>`;
+  else if (Notification.permission === "denied") body = `<p class="note" style="margin:0">Les notifications sont bloquées. Active-les dans les Réglages de ton iPhone → Notifications → Mon Cap.</p>`;
+  else body = `<p class="note" style="margin:0 0 12px">Le soir, une notification te rappelle de noter tes repas et tes pas, seulement si tu ne l'as pas déjà fait.</p>
+    <div class="field"><label for="rm-time">Heure du rappel</label><select id="rm-time">${REMIND_TIMES.map(t=>`<option value="${t}" ${(r.time||"20:30")===t?"selected":""}>${t.replace(":","h")}</option>`).join("")}</select></div>
+    ${on ? `<div class="btnrow"><button class="btn ghost" type="button" data-act="rm-test">Tester</button><button class="btn ghost" type="button" data-act="rm-off">Désactiver</button></div>`
+         : `<button class="btn block" type="button" data-act="rm-on">🔔 Activer les rappels</button>`}`;
+  return `<div class="card"><h2><span>Rappels du soir</span>${on?`<span class="pill good">Activés</span>`:""}</h2>${body}</div>`;
+}
+const b64ToBytes = s => { const p = "=".repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+async function enableReminders(){
+  const time = ($("rm-time") || {}).value || "20:30";
+  try {
+    const perm = await Notification.requestPermission(); // doit être appelé directement depuis le clic
+    if (perm !== "granted"){ toast("Notifications refusées. Tu peux les autoriser dans les Réglages de l'iPhone."); return render(); }
+    const reg = await navigator.serviceWorker.ready;
+    const {key} = await (await fetch("/api/push/key", {credentials:"same-origin"})).json();
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64ToBytes(key)});
+    const r = await fetch("/api/push/subscribe", {method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body: JSON.stringify({sub: sub.toJSON(), at: time})});
+    if (!r.ok) throw 0;
+    state.reminder = {on: true, time}; save(`Rappels activés à ${time.replace(":","h")} 🔔`); render();
+  } catch { toast("Impossible d'activer les rappels. Réessaie dans un instant."); }
+}
+async function updateReminderTime(time){
+  try {
+    const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (!sub) return;
+    await fetch("/api/push/subscribe", {method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body: JSON.stringify({sub: sub.toJSON(), at: time})});
+    state.reminder = {on: true, time}; save(`Rappel déplacé à ${time.replace(":","h")}`);
+  } catch {}
+}
+async function disableReminders(){
+  try {
+    const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    if (sub){ await fetch("/api/push/unsubscribe", {method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body: JSON.stringify({endpoint: sub.endpoint})}); await sub.unsubscribe(); }
+  } catch {}
+  state.reminder = {on: false, time: (state.reminder||{}).time || "20:30"}; save("Rappels désactivés"); render();
+}
+
+/* ---------- Famille : classement + discussion ---------- */
+const fam = {people: [], messages: [], lastId: 0, timer: null, loaded: false, err: ""};
+const COLORS = ["#5B4BDB","#1D8F63","#D9822B","#C2362E","#2F80ED","#9B51E0","#E05297","#0FA3B1","#8D6E63","#607D8B"];
+const colorOf = id => COLORS[(Number(id)||0) % COLORS.length];
+const initial = n => esc(String(n||"?").trim().slice(0,1).toUpperCase());
+function familyBar(show){ const f = $("fambar"); if (f) f.hidden = !show; if (!show && fam.timer){ clearInterval(fam.timer); fam.timer = null; } }
+async function loadFamily(withPeople){
+  try {
+    const [pr, mr] = await Promise.all([
+      withPeople ? fetch("/api/family", {credentials:"same-origin"}) : null,
+      fetch(`/api/messages?after=${fam.lastId}`, {credentials:"same-origin"})]);
+    if ((pr && pr.status === 401) || mr.status === 401) return toLogin();
+    if (pr && pr.ok) fam.people = (await pr.json()).people;
+    if (mr.ok){ const m = (await mr.json()).messages; if (m.length){ fam.messages = fam.messages.concat(m).slice(-200); fam.lastId = m[m.length-1].id; } }
+    fam.loaded = true; fam.err = "";
+    return true;
+  } catch { fam.err = "Pas de connexion pour l'instant."; return false; }
+}
+function rankRows(){
+  const people = fam.people.filter(p => p.stats).sort((a,b) => (b.stats.progress||0) - (a.stats.progress||0));
+  const waiting = fam.people.filter(p => !p.stats);
+  const medal = i => ["🥇","🥈","🥉"][i] || `<span class="rk-n">${i+1}</span>`;
+  const trend = t => t === "up" ? `<span class="rk-tr up" title="Progresse cette semaine">▲</span>` : t === "down" ? `<span class="rk-tr down" title="Recule cette semaine">▼</span>` : `<span class="rk-tr" title="Stable">●</span>`;
+  const rows = people.map((p, i) => { const s = p.stats, isMe = me && p.id === me.id, g = GOALS[s.goalType] || GOALS.lose;
+    const active = s.lastActive && Date.now() - s.lastActive < 36*3600e3;
+    return `<div class="rk ${isMe?"me":""}"><div class="rk-m">${medal(i)}</div><div class="rk-av" style="background:${colorOf(p.id)}">${initial(p.name)}${active?`<i class="dot" title="Actif récemment"></i>`:""}</div>
+      <div class="rk-main"><div class="rk-t">${esc(p.name)}${isMe?` <small>(toi)</small>`:""}</div>
+        <div class="rk-s">${g.emoji} ${esc(g.short)} · ${esc(s.eventName||"")}${s.streak?` · 🔥 ${int(s.streak)} j`:""}</div>
+        <div class="rk-bar"><span style="width:${clamp(s.progress||0,0,100)}%;background:${colorOf(p.id)}"></span></div></div>
+      <div class="rk-p num">${int(s.progress||0)}%${trend(s.trend)}</div></div>`; }).join("");
+  return rows + (waiting.length ? `<div class="note" style="margin-top:8px">Pas encore commencé : ${waiting.map(p=>esc(p.name)).join(", ")}</div>` : "")
+    + (!people.length && !waiting.length ? `<div class="empty">Personne pour l'instant.</div>` : "");
+}
+function msgRows(){
+  if (!fam.messages.length) return `<div class="empty">Aucun message. Lance la discussion : un petit mot d'encouragement fait toujours plaisir 💬</div>`;
+  let prevDay = "", prevUser = 0;
+  return fam.messages.map(m => {
+    const d = new Date(m.at), day = iso(d), mine = me && m.userId === me.id;
+    const sep = day !== prevDay ? `<div class="fm-day">${esc(dayLabel(day))}</div>` : "";
+    const showName = !mine && (m.userId !== prevUser || day !== prevDay);
+    prevDay = day; prevUser = m.userId;
+    return `${sep}<div class="fm ${mine?"me":""}">${showName?`<div class="fm-n" style="color:${colorOf(m.userId)}">${esc(m.name)}</div>`:""}<div class="bubble ${mine?"me":"ai"}">${esc(m.text).replace(/\n/g,"<br>")}<span class="fm-t">${pad(d.getHours())}:${pad(d.getMinutes())}</span></div></div>`;
+  }).join("");
+}
+function paintFamily(scroll){
+  const v = $("view"); if (tab !== "famille") return;
+  const wasBottom = window.innerHeight + window.scrollY >= document.body.scrollHeight - 80;
+  v.innerHTML = `<div class="card"><h2><span>Classement${help("classement")}</span><button class="iconlink" type="button" data-act="fam-refresh">Actualiser</button></h2>${fam.loaded ? rankRows() : `<span class="skel" style="width:90%"></span><span class="skel" style="width:70%"></span>`}</div>
+    <h3 class="fm-h">Discussion</h3>${fam.err?`<div class="note">${esc(fam.err)}</div>`:""}<div class="fm-list">${fam.loaded ? msgRows() : ""}</div>`;
+  if (scroll || wasBottom) requestAnimationFrame(() => window.scrollTo(0, document.body.scrollHeight));
+}
+async function viewFamily(){
+  familyBar(true); paintFamily(false); pushStats();
+  const first = !fam.loaded;
+  await loadFamily(true); paintFamily(first);
+  if (!fam.timer) fam.timer = setInterval(async () => { if (document.hidden || tab !== "famille") return; const before = fam.lastId; await loadFamily(false); if (fam.lastId !== before) paintFamily(false); }, 6000);
+}
+$("fambar").addEventListener("submit", async e => {
+  e.preventDefault(); const i = $("fam-input"), text = i.value.trim(); if (!text) return;
+  i.value = ""; i.style.height = ""; $("fam-send").disabled = true;
+  try {
+    const r = await fetch("/api/messages", {method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body: JSON.stringify({text})});
+    if (!r.ok) throw 0;
+    await loadFamily(false); paintFamily(true);
+  } catch { i.value = text; toast("Message non envoyé. Vérifie ta connexion."); }
+  finally { $("fam-send").disabled = false; }
+});
+document.addEventListener("change", e => { if (e.target.id === "rm-time" && state.reminder && state.reminder.on) updateReminderTime(e.target.value); });
+$("fam-input").addEventListener("input", e => { const t = e.target; t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 140) + "px"; });
+
 /* ---------- Chat avec le coach ---------- */
-const CHAT_KEY = "cap-mariage-chat";
-let chat = []; try { chat = JSON.parse(localStorage.getItem(CHAT_KEY)) || []; } catch {}
+let chat = state.chat || [];
 let chatBusy = false;
-function saveChat(){ try { localStorage.setItem(CHAT_KEY, JSON.stringify(chat.slice(-60))); } catch {} }
+function saveChat(){ state.chat = chat = chat.slice(-60); save(); }
 const CHAT_IDEAS = ["Qu'est-ce que je peux manger ce soir ?", "Pourquoi je ne perds pas plus vite ?", "J'ai toujours faim le soir, que faire ?", "Quel sport me conseilles-tu ?", "Je n'aime pas le poisson", "Je travaille de nuit"];
 const ACT_LABEL = {"1.2":"sédentaire","1.375":"légèrement actif","1.55":"actif","1.725":"très actif"};
 function fmtText(t){ // texte du coach → HTML sûr : paragraphes, listes « - », **gras**
@@ -529,8 +825,10 @@ function applyChange(c){
   const p = state.profile, v = String(c.value).trim(), n = num(v);
   switch (c.field){
     case "kcalGoal": if (!(n>=1200 && n<=4500)) return false; p.kcalGoal = Math.round(n); break;
-    case "goalWeight": if (!(n>30 && n<p.startWeight)) return false; p.goalWeight = Math.round(n*10)/10; break;
+    case "goalWeight": if (!(n>30 && n<350)) return false; p.goalWeight = Math.round(n*10)/10; if (goalType()==="keep") p.goalType = n < p.startWeight ? "lose" : n > p.startWeight ? "gain" : "keep"; break;
     case "weddingDate": if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v <= todayIso()) return false; p.weddingDate = v; break;
+    case "eventName": if (!v) return false; p.eventName = v.slice(0,40); break;
+    case "goalType": if (!GOALS[v]) return false; p.goalType = v; if (v === "keep") p.goalWeight = p.startWeight; break;
     case "activity": if (!ACT_LABEL[v]) return false; p.activity = v; break;
     case "height": if (!(n>=120 && n<=230)) return false; p.height = Math.round(n); break;
     case "age": if (!(n>=14 && n<100)) return false; p.age = Math.round(n); break;
@@ -546,21 +844,22 @@ $("chat-input").addEventListener("input", e => { const t = e.target; t.style.hei
 /* ---------- Aide « ? » ---------- */
 const HELP = {
   coach: ["Suggestion de l'IA", "À chaque ouverture, l'IA (Claude) lit ta journée et ta semaine : repas, boissons, sport, pas, pesées, bilan calorique et jours restants. Elle te donne le conseil du moment, une astuce et le point principal à améliorer. « Autre suggestion » en demande une nouvelle."],
-  status: ["Avance ou retard", "On trace une ligne droite entre ton poids de départ et ton objectif le jour du mariage : c'est la courbe idéale. Si ton poids actuel est sous cette ligne, tu es en avance ; au-dessus, en retard. Un écart de moins de 0,5 kg compte comme « dans les temps »."],
+  status: ["Avance ou retard", "On trace une ligne droite entre ton poids de départ et ton poids visé le jour J : c'est la courbe idéale. Si tu es plus près de ton objectif que cette ligne, tu es en avance ; sinon, en retard. Un écart de moins de 0,5 kg compte comme « dans les temps ». Pour « garder mon poids », on regarde simplement si tu restes à ±1 kg de ton poids de départ."],
   actuel: ["Poids actuel", "Ta dernière pesée. Pour comparer d'un jour à l'autre, pèse-toi le matin, à jeun, après être passé aux toilettes. Le poids varie naturellement de 0,5 à 1 kg d'un jour à l'autre (eau, sel, digestion) : regarde la tendance sur la semaine."],
   reste: ["Kilos restants", "La différence entre ton poids actuel et ton poids visé."],
-  rythme: ["Rythme à tenir", "Les kilos restants divisés par le nombre de semaines avant le mariage. C'est ce qu'il faut perdre en moyenne chaque semaine. Entre 0,5 et 1 kg par semaine, c'est un rythme qu'on peut tenir sans s'épuiser."],
-  kcal: ["Mon budget calories", "C'est comme un budget d'argent, mais pour la nourriture. Chaque jour, tu as droit à un certain nombre de calories. Tant que tu restes en dessous, tu maigris. L'appli le calcule pour toi : ce que ton corps brûle, moins un petit peu pour perdre du poids au bon rythme jusqu'au mariage. Tu n'as rien à calculer : note ce que tu manges et regarde ce qu'il te reste."],
-  bilan: ["Bilan calorique", "Ce que tu as mangé et bu, moins ce que ton corps dépense. Si tu dépenses plus que tu ne manges, tu es en déficit : ton corps puise dans ses réserves et tu perds du poids. Environ 7 700 kcal de déficit correspondent à 1 kg."],
+  rythme: ["Rythme à tenir", "Les kilos restants divisés par le nombre de semaines avant le jour J : ce qu'il faut perdre (ou prendre) en moyenne chaque semaine. Pour maigrir, 0,5 à 1 kg par semaine se tient bien ; pour prendre du muscle, 0,25 à 0,5 kg par semaine."],
+  kcal: ["Mon budget calories", "C'est comme un budget d'argent, mais pour la nourriture. Chaque jour, tu as droit à un certain nombre de calories. Il dépend de ton objectif : un peu moins que ce que ton corps brûle pour maigrir, autant pour garder ton poids, un peu plus pour en prendre. L'appli le calcule pour toi, au bon rythme jusqu'au jour J. Tu n'as rien à calculer : note ce que tu manges et regarde ce qu'il te reste."],
+  bilan: ["Bilan calorique", "Ce que tu as mangé et bu, moins ce que ton corps dépense. Si tu dépenses plus que tu ne manges, tu es en déficit : ton corps puise dans ses réserves et tu perds du poids. Si tu manges plus, tu es en surplus : tu prends du poids. Environ 7 700 kcal correspondent à 1 kg."],
   base: ["Métabolisme et vie quotidienne", "L'énergie que ton corps brûle même au repos (respirer, digérer, garder sa température), plus les gestes de tous les jours. Calculée avec la formule de Mifflin-St Jeor à partir de ton poids, ta taille, ton âge et ton sexe, multipliée par 1,2."],
   pas: ["Dépense des pas", "Marcher brûle des calories. Les 3 000 premiers pas sont déjà comptés dans la vie de tous les jours ; au-delà, chaque tranche de 1 000 pas brûle environ 45 kcal quand on pèse 90 kg (un peu moins si on pèse moins). Plus tu marches, plus ton bilan s'améliore."],
   sport: ["Dépense du sport", "Si tu notes les calories données par ta montre, on les utilise. Sinon on les estime selon l'activité (marche inclinée, course, muscu…), la durée et ton poids, avec les valeurs de référence des activités physiques."],
   semaine: ["Moyenne de la semaine", "La moyenne du bilan sur les 7 jours précédents où tu as noté des repas. Multipliée par 7 et divisée par 7 700, elle donne la perte estimée par semaine, à comparer au rythme à tenir."],
   variation: ["Variation du poids", "La moyenne de tes pesées de cette semaine moins celle de la semaine d'avant. Plus fiable qu'une seule pesée."],
   sync: ["Pas depuis l'app Santé", "Apple ne laisse pas les applis web lire Santé directement. On passe donc par un Raccourci Apple : plusieurs fois par jour, il lit tes pas dans Santé et les envoie à ton appli avec ton adresse personnelle (garde-la pour toi). À chaque ouverture, l'appli récupère les pas reçus. Si tu as noté plus de pas à la main, c'est le plus grand nombre qui est gardé."],
-  paliers: ["Mes paliers", "Ton objectif découpé en étapes de 5 kg, plus faciles à viser. « Prévu » : la date où tu devrais l'atteindre pour être pile à l'heure le jour du mariage. « Estimé » : la date calculée d'après ton vrai rythme de perte des 4 dernières semaines. Si l'estimé arrive avant le prévu, tu es en avance."],
+  classement: ["Le classement", "Chacun a son propre objectif : on compare donc le pourcentage du chemin parcouru, pas les kilos. Pour « garder mon poids », 100 % veut dire pile au poids de départ. La flèche montre la tendance de la semaine, la flamme 🔥 le nombre de jours d'affilée où la personne a noté un repas ou une pesée. Personne ne voit ton poids, seulement ton pourcentage."],
+  paliers: ["Mes paliers", "Ton objectif découpé en étapes plus faciles à viser (5 kg pour perdre, 2 kg pour prendre). « Prévu » : la date où tu devrais l'atteindre pour être pile à l'heure le jour J. « Estimé » : la date calculée d'après ton vrai rythme des 4 dernières semaines. Si l'estimé arrive avant le prévu, tu es en avance."],
   ideas: ["Idées de repas", "L'IA te propose 3 repas qui rentrent dans ce qu'il te reste à manger aujourd'hui, en tenant compte de ce que tu as déjà mangé et de tes goûts (ce que tu as dit à ton coach). Touche « Ajouter » pour l'enregistrer directement dans ton repas."],
-  courbe: ["Ma courbe", "Les points violets sont tes pesées. La ligne en pointillés est la trajectoire idéale jusqu'au jour J ; le cercle au bout est ton objectif. Rester sur ou sous la ligne, c'est être dans les temps."],
+  courbe: ["Ma courbe", "Les points violets sont tes pesées. La ligne en pointillés est la trajectoire idéale jusqu'au jour J ; le cercle au bout est ton objectif. Rester sur la ligne ou du bon côté, c'est être dans les temps."],
   photo: ["Analyse photo", "L'IA reconnaît les aliments, estime les portions et calcule les calories. La fiabilité baisse avec les sauces, les fritures ou une photo partielle. Vérifie toujours le chiffre et corrige-le si tu connais la vraie quantité."],
   pasjour: ["Pas du jour", "Ouvre l'app Santé de ton iPhone : le nombre de pas du jour est sur la page Résumé. Note-le le soir pour qu'il compte dans ton bilan."]
 };
@@ -581,18 +880,19 @@ async function api(path, body){
 /* ---------- Suggestion de l'IA (accueil) ---------- */
 const SPARK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l1.8 5.6L19.5 9.5l-5.7 1.9L12 17l-1.8-5.6L4.5 9.5l5.7-1.9zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9zM5 15l.6 1.7 1.7.6-1.7.6L5 19.6l-.6-1.7-1.7-.6 1.7-.6z"/></svg>`;
 function daySummary(){
-  const p = state.profile, t = todayIso(), now = new Date(), last = latestWeight();
-  const cur = last ? last.kg : p.startWeight, daysLeft = daysBetween(t, p.weddingDate), remain = cur - p.goalWeight;
+  const p = state.profile, t = todayIso(), now = new Date(), last = latestWeight(), pi = progressInfo();
+  const cur = pi.cur, daysLeft = pi.daysLeft;
   const wk = weekSummary();
   return {
+    prenom: me ? me.name : null,
     maintenant: now.toLocaleString("fr-FR",{weekday:"long",hour:"2-digit",minute:"2-digit"}),
-    jours_avant_mariage: daysLeft,
+    objectif: {type: {lose:"perdre", keep:"garder", gain:"prendre"}[pi.type], evenement: eventName(), date: p.weddingDate, jours_restants: daysLeft, progression_pourcent: Math.round(pi.pct)},
     poids: {depart:p.startWeight, objectif:p.goalWeight, actuel:cur, derniere_pesee:last?last.date:null, pese_aujourdhui: !!(last && last.date===t),
-      courbe_ideale_aujourdhui: Math.round(targetAt(t)*10)/10, rythme_necessaire_kg_semaine: remain>0 ? Math.round(remain/Math.max(daysLeft/7,0.1)*100)/100 : 0,
+      courbe_ideale_aujourdhui: Math.round(pi.tgt*10)/10, rythme_necessaire_kg_semaine: Math.round(pi.pace*100)/100,
       pesees_14_jours: sortedWeights().filter(w=>daysBetween(w.date,t)<14).map(w=>({date:w.date, heure:w.time||null, kg:w.kg})), variation_semaine_kg: wk.delta==null?null:Math.round(wk.delta*10)/10},
     calories: {objectif_jour: p.kcalGoal || null, mangees_aujourdhui: dayKcal(t), brulees_sport_aujourdhui: dayBurn(t), moyenne_7_jours: wk.kcalAvg==null?null:Math.round(wk.kcalAvg)},
     profil: {sexe: p.sex==="h"?"homme":p.sex==="f"?"femme":null, age: p.age||null, taille_cm: p.height||null, niveau_activite: p.activity||null,
-      budget_calories_jour: p.kcalGoal||null, date_mariage: p.weddingDate, date_depart: p.startDate},
+      budget_calories_jour: p.kcalGoal||null, date_depart: p.startDate},
     ce_que_tu_sais_de_moi: p.notes || [],
     repas_aujourdhui: state.meals.filter(m=>m.date===t).map(m=>({repas:(MEALS.find(x=>x[0]===m.slot)||[0,m.slot])[1], plat:m.name, kcal:m.kcal})),
     sport: {seances_aujourdhui: state.workouts.filter(w=>w.date===t).map(w=>({activite:w.type, minutes:w.minutes, kcal:workoutKcal(w), kcal_estimees: !(w.kcal>0)})), seances_7_jours: wk.sessions, minutes_7_jours: wk.minutes,
@@ -602,12 +902,12 @@ function daySummary(){
       if (!b) return "profil incomplet (sexe, âge ou taille manquant) : bilan non calculable";
       return {aujourdhui: {mange_et_bu: b.inK, depense_prevue_journee_entiere: b.out, dont_metabolisme_et_quotidien: b.base, dont_pas: b.stepK, dont_sport: b.sport,
           solde: b.bal, statut: !b.logged ? "aucun repas noté" : b.bal <= 0 ? "déficit" : "surplus"},
-        moyenne_7_jours_precedents: w ? {solde_moyen_par_jour: Math.round(w.avg), jours_avec_repas_notes: w.days, perte_estimee_kg_semaine: Math.round(w.kgWeek*100)/100} : null};
+        moyenne_7_jours_precedents: w ? {solde_moyen_par_jour: Math.round(w.avg), jours_avec_repas_notes: w.days, variation_estimee_kg_semaine: Math.round(-w.kgWeek*100)/100} : null};
     })()
   };
 }
 const coach = {
-  KEY: "cap-mariage-coach",
+  get KEY(){ return `mon-cap-coach:${me ? me.id : 0}`; },
   busy: false,
   read(){ try { return JSON.parse(localStorage.getItem(this.KEY)) || null; } catch { return null; } },
   write(v){ try { localStorage.setItem(this.KEY, JSON.stringify(v)); } catch {} },
@@ -660,47 +960,94 @@ function shrinkImage(file){
   });
 }
 
+/* ---------- Bienvenue : création du profil en 3 étapes ---------- */
+const setup = {step: 1, goalType: "", eventName: "", date: "", weight: "", amount: ""};
+const EVENT_IDEAS = ["Un mariage", "Les vacances", "Un anniversaire", "Juste pour moi"];
 function viewSetup(){
-  const p = state.profile || {};
-  const wed = p.weddingDate || addDays(todayIso(), 182);
-  return `<div class="card setup"><h2>On prépare ton objectif</h2>
-  <p>Trois infos et c'est parti. Tu pourras tout modifier plus tard dans Réglages.</p>
-  <form id="setup-form" novalidate>
-    <div class="field"><label for="s-wed">Date du mariage</label><input id="s-wed" name="weddingDate" type="date" required value="${esc(wed)}"></div>
-    <div class="grid2">
-      <div class="field"><label for="s-start">Poids aujourd'hui (kg)</label><input id="s-start" name="startWeight" inputmode="decimal" required placeholder="ex. 92,4" value="${p.startWeight?esc(kg(p.startWeight)):""}"></div>
-      <div class="field"><label for="s-loss">Kilos à perdre</label><input id="s-loss" name="loss" inputmode="decimal" required value="${p.startWeight?esc(kg(p.startWeight-p.goalWeight)):"20"}"></div>
+  const s = setup, first = me ? me.name.split(" ")[0] : "";
+  const dots = `<div class="wz-dots" aria-label="Étape ${s.step} sur 3">${[1,2,3].map(i=>`<i class="${i<=s.step?"on":""}"></i>`).join("")}</div>`;
+  const back = s.step > 1 ? `<button class="wz-back" type="button" data-wz="back" aria-label="Retour">‹ Retour</button>` : "";
+  let body;
+  if (s.step === 1) body = `<h2>Bienvenue${first?` ${esc(first)}`:""} 👋</h2><p class="wz-lead">Quel est ton objectif ?</p>
+    <div class="wz-goals">${Object.entries(GOALS).map(([k,g])=>`<button type="button" class="wz-goal ${s.goalType===k?"on":""}" data-wz-goal="${k}"><span class="e">${g.emoji}</span><span><b>${esc(g.label)}</b><small>${esc(g.desc)}</small></span></button>`).join("")}</div>`;
+  else if (s.step === 2) body = `<h2>C'est pour quand ?</h2><p class="wz-lead">Une date qui te motive : un événement, des vacances… ou juste une échéance pour toi.</p>
+    <div class="field"><label for="wz-ev">Mon objectif, c'est pour…</label><input id="wz-ev" maxlength="40" placeholder="ex. le mariage de Léa" value="${esc(s.eventName)}"></div>
+    <div class="chips wz-chips">${EVENT_IDEAS.map(e=>`<button type="button" data-wz-ev="${esc(e)}">${esc(e)}</button>`).join("")}</div>
+    <div class="field"><label for="wz-date">Date</label><input id="wz-date" type="date" min="${addDays(todayIso(),7)}" value="${esc(s.date || addDays(todayIso(), 182))}"></div>`;
+  else body = `<h2>Où en es-tu ?</h2><p class="wz-lead">${s.goalType==="keep" ? "Ton poids d'aujourd'hui sera ta référence." : "On calcule ton rythme et ton budget calories."}</p>
+    <div class="${s.goalType==="keep"?"":"grid2"}">
+      <div class="field"><label for="wz-w">Poids aujourd'hui (kg)</label><input id="wz-w" inputmode="decimal" placeholder="ex. 72,4" value="${esc(s.weight)}"></div>
+      ${s.goalType==="keep" ? "" : `<div class="field"><label for="wz-a">Kilos à ${s.goalType==="gain"?"prendre":"perdre"}</label><input id="wz-a" inputmode="decimal" placeholder="${s.goalType==="gain"?"ex. 4":"ex. 8"}" value="${esc(s.amount)}"></div>`}
     </div>
-    <div class="err" id="setup-err"></div>
-    <button class="btn block" type="submit">Commencer</button>
-  </form></div>`;
+    <p class="note">Tu pourras tout modifier plus tard dans les Réglages. Ton poids reste privé : ta famille ne le verra jamais.</p>`;
+  const next = s.step === 1 ? "" : `<button class="btn block" type="button" data-wz="next">${s.step===3?"C'est parti !":"Continuer"}</button>`;
+  return `<div class="wizard">${back}${dots}<div class="wz-body">${body}</div><div class="err" id="wz-err"></div>${next}</div>`;
+}
+function bindSetup(){
+  const v = $("view");
+  v.querySelectorAll("[data-wz-goal]").forEach(b => b.addEventListener("click", () => { setup.goalType = b.dataset.wzGoal; setup.step = 2; render(); window.scrollTo(0,0); }));
+  v.querySelectorAll("[data-wz-ev]").forEach(b => b.addEventListener("click", () => {
+    const map = {"Un mariage":"le mariage", "Les vacances":"les vacances", "Un anniversaire":"mon anniversaire", "Juste pour moi":"mon objectif"};
+    $("wz-ev").value = map[b.dataset.wzEv] || b.dataset.wzEv; $("wz-ev").focus();
+  }));
+  const back = v.querySelector("[data-wz=back]"); if (back) back.addEventListener("click", () => { keepFields(); setup.step--; render(); });
+  const next = v.querySelector("[data-wz=next]"); if (next) next.addEventListener("click", wizardNext);
+}
+function keepFields(){
+  if ($("wz-ev")) setup.eventName = $("wz-ev").value.trim();
+  if ($("wz-date")) setup.date = $("wz-date").value;
+  if ($("wz-w")) setup.weight = $("wz-w").value;
+  if ($("wz-a")) setup.amount = $("wz-a").value;
+}
+function wizardNext(){
+  keepFields(); const err = $("wz-err"), s = setup;
+  if (s.step === 2){
+    if (!s.date || s.date < addDays(todayIso(), 7)) return void (err.textContent = "Choisis une date dans au moins une semaine.");
+    s.step = 3; return render();
+  }
+  const sw = num(s.weight), a = s.goalType === "keep" ? 0 : num(s.amount);
+  if (!(sw > 30 && sw < 350)) return void (err.textContent = "Entre ton poids, par exemple 72,4.");
+  if (s.goalType !== "keep" && !(a > 0 && a < 60)) return void (err.textContent = `Indique combien de kilos tu veux ${s.goalType==="gain"?"prendre":"perdre"}.`);
+  const t = todayIso(), gw = s.goalType === "gain" ? sw + a : s.goalType === "lose" ? sw - a : sw;
+  state.profile = {goalType: s.goalType, eventName: s.eventName || "mon objectif", weddingDate: s.date, startDate: t,
+    startWeight: Math.round(sw*10)/10, goalWeight: Math.round(gw*10)/10, kcalGoal: 0, activity: "1.375"};
+  if (!state.weights.some(w=>w.date===t)) state.weights.push({id:uid(), date:t, time:nowTime(), kg:Math.round(sw*10)/10});
+  tab = "accueil"; save("C'est parti ! 🎉"); render(); window.scrollTo(0,0);
+  setTimeout(profileSheet, 700); // pour calculer le budget calories tout de suite
 }
 
 function viewHome(){
   const p = state.profile, t = todayIso();
-  const daysLeft = daysBetween(t, p.weddingDate);
-  const last = latestWeight();
-  const cur = last ? last.kg : p.startWeight;
-  const lost = p.startWeight - cur, toLose = p.startWeight - p.goalWeight, remain = cur - p.goalWeight;
-  const pct = toLose > 0 ? Math.max(0, Math.min(100, lost/toLose*100)) : 0;
-  const weeksLeft = Math.max(daysLeft/7, 0.01);
-  const pace = remain > 0 ? remain/weeksLeft : 0;
-  const tgt = targetAt(t), gap = cur - tgt;
+  const pi = progressInfo(), type = pi.type, dir = pi.dir;
+  const daysLeft = pi.daysLeft, last = latestWeight(), cur = pi.cur, remain = pi.remain, pace = pi.pace, tgt = pi.tgt, gap = pi.gap, pct = pi.pct;
   let pill;
-  if (remain <= 0) pill = `<span class="pill good">Objectif atteint 🎉</span>`;
+  if (type === "keep") pill = Math.abs(pi.drift) <= 1 ? `<span class="pill good">Stable</span>` : Math.abs(pi.drift) <= 2 ? `<span class="pill warn">${signedKg(pi.drift, pi.drift)} kg</span>` : `<span class="pill bad">${signedKg(pi.drift, pi.drift)} kg</span>`;
+  else if (remain <= 0) pill = `<span class="pill good">Objectif atteint 🎉</span>`;
   else if (gap <= -0.3) pill = `<span class="pill good">En avance de ${kg(-gap)} kg</span>`;
   else if (gap <= 0.5) pill = `<span class="pill good">Dans les temps</span>`;
   else if (gap <= 1.5) pill = `<span class="pill warn">${kg(gap)} kg de retard</span>`;
   else pill = `<span class="pill bad">${kg(gap)} kg de retard</span>`;
+  const verb = dir < 0 ? "perdre" : "prendre", done = dir < 0 ? "perdus" : "pris";
+  const heroLbl = type === "keep"
+    ? `<span>${Math.abs(pi.drift) < 0.05 ? "Pile au poids de départ" : `${signedKg(pi.drift, pi.drift)} kg depuis le départ`}</span><span>objectif : rester stable</span>`
+    : `<span>${signedKg(Math.max(0, pi.done), dir)} kg ${done}</span><span>objectif ${signedKg(pi.total, dir)} kg</span>`;
+  const weightNote = type === "keep"
+    ? (Math.abs(pi.drift) <= 1 ? `Ton poids est stable (±1 kg autour de ${kg(p.startWeight)} kg) : continue comme ça.` : `Tu t'éloignes de ${kg(Math.abs(pi.drift))} kg de ton poids de départ (${kg(p.startWeight)} kg). Reviens doucement vers ton budget calories.`)
+    : remain > 0 ? `Pour arriver à ${kg(p.goalWeight)} kg le jour J, il faut ${verb} ${kg(pace)} kg par semaine en moyenne. Aujourd'hui, la courbe idéale est à ${kg(tgt)} kg.` : "Bravo ! Il ne reste plus qu'à garder le cap.";
+  const paceWarn = type === "lose" && pace > 1.2 && remain > 0 ? "Ce rythme est soutenu. Mieux vaut viser 0,5 à 1 kg par semaine pour tenir sur la durée."
+    : type === "gain" && pace > 0.5 && remain > 0 ? "Au-delà de 0,5 kg par semaine, on prend surtout du gras. Si besoin, recule un peu ton objectif." : "";
   const weighedToday = last && last.date === t;
   if (homeDay > t) homeDay = t;
   const hd = homeDay, isToday = hd === t;
   const kIn = dayKcal(hd), goal = p.kcalGoal || 0, steps = state.steps[hd] || 0;
   const over = kIn > goal;
-  const kcalCard = goal ? `<div class="budget ${over?"over":""}">
-      <div class="budget-lead">${over?"Budget dépassé de":isToday?"Il te reste":"Il t'est resté"}</div>
+  const kcalCard = goal ? `<div class="budget ${over && type!=="gain"?"over":""}">
+      <div class="budget-lead">${over?(type==="gain"?"Objectif dépassé de":"Budget dépassé de"):isToday?"Il te reste":type==="gain"?"Il t'a manqué":"Il t'est resté"}</div>
       <div class="budget-big num">${int(Math.abs(goal-kIn))}<small> kcal</small></div>
-      <div class="budget-sub">${over?(isToday?"Pas grave : bouge un peu plus aujourd'hui et reprends ton budget normal demain.":"Pas grave : ce qui compte, c'est la moyenne sur la semaine."):(isToday?"à manger aujourd'hui pour rester dans ton budget.":goal-kIn>500?"sous ton budget ce jour-là. As-tu oublié de noter un repas ou une boisson ?":"sous ton budget ce jour-là. Bien joué !")}</div>
+      <div class="budget-sub">${type === "gain"
+        ? (over ? "au-dessus de ton objectif du jour : parfait pour prendre de la masse." : isToday ? "à manger aujourd'hui pour atteindre ton objectif." : goal-kIn>500 ? "ce jour-là. As-tu oublié de noter un repas ?" : "ce jour-là : presque atteint !")
+        : over ? (isToday?"Pas grave : bouge un peu plus aujourd'hui et reprends ton budget normal demain.":"Pas grave : ce qui compte, c'est la moyenne sur la semaine.")
+        : (isToday?"à manger aujourd'hui pour rester dans ton budget.":goal-kIn>500?"sous ton budget ce jour-là. As-tu oublié de noter un repas ou une boisson ?":"sous ton budget ce jour-là. Bien joué !")}</div>
       <div class="meter ${over?"over":""}"><span style="width:${Math.min(100,kIn/goal*100).toFixed(1)}%"></span></div>
       <div class="row" style="display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-top:6px"><span>Mangé : ${int(kIn)} kcal</span><span>Budget : ${int(goal)} kcal</span></div></div>`
     : `<div class="note" style="margin:0 0 10px">Pour savoir combien manger chaque jour, l'appli doit connaître ton sexe, ton âge et ta taille.</div><button class="btn block" type="button" data-act="profile-sheet">Calculer mon budget</button>`;
@@ -710,21 +1057,25 @@ function viewHome(){
   return `${installCard}
   <div id="coach-slot"></div>
   <div class="card hero">
-    <div class="days num">${daysLeft>0?daysLeft:0}<span>${daysLeft===1?"jour":"jours"} avant le mariage</span></div>
+    <div class="hero-top"><span class="hero-goal">${GOALS[type].emoji} ${esc(GOALS[type].short)}</span><span class="hero-ev">${eventEmoji()} ${esc(eventName())}</span></div>
+    <div class="days num">${daysLeft>0?daysLeft:0}<span>${daysLeft===1?"jour":"jours"} avant ${esc(eventName())}</span></div>
     <div class="sub">${parse(p.weddingDate).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</div>
     <div class="bar"><span style="width:${pct.toFixed(1)}%"></span></div>
-    <div class="barlbl num"><span>−${kg(Math.max(0,lost))} kg perdus</span><span>objectif −${kg(toLose,0)} kg</span></div>
-    ${(() => { const m = nextMilestone(); if (!m) return ""; return `<button class="hero-ms" type="button" data-tab-go="poids">Prochain palier : <b>−${kg(m.s, m.s%1?1:0)} kg</b> · ${m.eta?`estimé le ${esc(longDay(m.eta))}`:`prévu vers le ${esc(longDay(m.planned))}`} ›</button>`; })()}
+    <div class="barlbl num">${heroLbl}</div>
+    ${(() => { const m = nextMilestone(); if (!m) return ""; return `<button class="hero-ms" type="button" data-tab-go="poids">Prochain palier : <b>${signedKg(m.s, dir)} kg</b> · ${m.eta?`estimé le ${esc(longDay(m.eta))}`:`prévu vers le ${esc(longDay(m.planned))}`} ›</button>`; })()}
   </div>
   <div class="card">
     <h2><span>Mon poids</span><span>${pill}${help("status")}</span></h2>
     <div class="stats">
       <div class="stat"><div class="l">Actuel${help("actuel")}</div><div class="v num">${kg(cur)}<small> kg</small></div></div>
-      <div class="stat"><div class="l">Reste${help("reste")}</div><div class="v num">${kg(Math.max(0,remain))}<small> kg</small></div></div>
-      <div class="stat"><div class="l">Rythme${help("rythme")}</div><div class="v num">${remain>0?kg(pace):"0"}<small> kg/sem</small></div></div>
+      ${type === "keep"
+        ? `<div class="stat"><div class="l">Départ</div><div class="v num">${kg(p.startWeight)}<small> kg</small></div></div>
+           <div class="stat"><div class="l">Écart</div><div class="v num">${signedKg(pi.drift, pi.drift)}<small> kg</small></div></div>`
+        : `<div class="stat"><div class="l">Reste${help("reste")}</div><div class="v num">${kg(Math.max(0,remain))}<small> kg</small></div></div>
+           <div class="stat"><div class="l">Rythme${help("rythme")}</div><div class="v num">${remain>0?kg(pace):"0"}<small> kg/sem</small></div></div>`}
     </div>
-    <div class="note">${remain>0?`Pour arriver à ${kg(p.goalWeight)} kg le jour J, il faut perdre ${kg(pace)} kg par semaine en moyenne. Aujourd'hui, la courbe idéale est à ${kg(tgt)} kg.`:"Bravo ! Il ne reste plus qu'à garder le cap."}</div>
-    ${pace > 1.2 && remain > 0 ? `<div class="note" style="color:var(--warn)">Ce rythme est soutenu. Mieux vaut viser 0,5 à 1 kg par semaine pour tenir sur la durée.</div>` : ""}
+    <div class="note">${weightNote}</div>
+    ${paceWarn ? `<div class="note" style="color:var(--warn)">${paceWarn}</div>` : ""}
     <div style="margin-top:12px"><button class="btn block ${weighedToday?"ghost":""}" type="button" data-act="add-weight">${weighedToday?`Pesé aujourd'hui${last.time?` à ${fmtTime(last.time)}`:""} : ${kg(last.kg)} kg · Modifier`:"Noter mon poids du jour"}</button></div>
   </div>
   <div class="daynav" id="home-day"><button type="button" data-act="home-day" data-delta="-1" aria-label="Jour précédent">‹</button>
@@ -753,29 +1104,35 @@ function viewBalance(pace, d){
   const max = Math.max(b.inK, b.out, 1);
   const hour = new Date().getHours();
   const w = weekBalance();
-  const verdict = isToday ? (!b.logged ? `<div class="verdict">Note tes repas et boissons pour savoir si tu maigris aujourd'hui.</div>`
-    : !isDef ? `<div class="verdict bad">⚠️ Tu as mangé plus que ce que ton corps brûle : aujourd'hui, tu ne perds pas de poids.</div>`
-    : def > 1200 ? `<div class="verdict warn">Tu brûles beaucoup plus que tu ne manges. Si la journée est finie, c'est trop peu mangé : ce n'est pas tenable longtemps.</div>`
-    : `<div class="verdict good">👍 Tu brûles plus que tu ne manges : tu es en train de maigrir.</div>`)
-    : (!b.logged ? `<div class="verdict">Aucun repas noté ce jour-là. Tu peux les ajouter maintenant avec « + Repas ».</div>`
-    : !isDef ? `<div class="verdict bad">⚠️ Ce jour-là, tu as mangé plus que ce que ton corps a brûlé : pas de perte de poids.</div>`
-    : def > 1200 ? `<div class="verdict warn">Ce jour-là, tu as très peu mangé par rapport à ta dépense. Un repas oublié ? Ajoute-le avec « + Repas ». Sinon, attention à ne pas trop te priver.</div>`
-    : `<div class="verdict good">👍 Ce jour-là, tu as brûlé plus que tu n'as mangé : tu as maigri.</div>`);
+  const type = goalType(), V = (cls, txt) => `<div class="verdict ${cls}">${txt}</div>`;
+  const when = isToday ? "aujourd'hui" : "ce jour-là";
+  let verdict;
+  if (!b.logged) verdict = V("", isToday ? "Note tes repas et boissons pour voir ton bilan du jour." : "Aucun repas noté ce jour-là. Tu peux les ajouter maintenant avec « + Repas ».");
+  else if (type === "gain") verdict = b.bal >= 150 ? V("good", `💪 Tu manges plus que ce que tu brûles ${when} : de quoi prendre de la masse.`)
+    : V("warn", isToday ? "Tu ne manges pas encore assez pour prendre du poids : ajoute une collation riche en protéines." : "Ce jour-là, tu n'as pas assez mangé pour prendre du poids.");
+  else if (type === "keep") verdict = Math.abs(b.bal) <= 300 ? V("good", `⚖️ Bel équilibre ${when} : ce que tu manges correspond à ce que tu brûles.`)
+    : b.bal > 300 ? V("warn", `Tu as mangé un peu plus que ce que tu brûles ${when}. Rien de grave si ça reste ponctuel.`)
+    : V(isToday ? "" : "warn", isToday ? "Tu brûles plus que tu ne manges pour l'instant : la journée n'est pas finie, mange à ta faim." : "Ce jour-là, tu as peu mangé par rapport à ta dépense. Un repas oublié ?");
+  else verdict = !isDef ? V("bad", isToday ? "⚠️ Tu as mangé plus que ce que ton corps brûle : aujourd'hui, tu ne perds pas de poids." : "⚠️ Ce jour-là, tu as mangé plus que ce que ton corps a brûlé : pas de perte de poids.")
+    : def > 1200 ? V("warn", isToday ? "Tu brûles beaucoup plus que tu ne manges. Si la journée est finie, c'est trop peu mangé : ce n'est pas tenable longtemps." : "Ce jour-là, tu as très peu mangé par rapport à ta dépense. Un repas oublié ? Ajoute-le avec « + Repas ». Sinon, attention à ne pas trop te priver.")
+    : V("good", isToday ? "👍 Tu brûles plus que tu ne manges : tu es en train de maigrir." : "👍 Ce jour-là, tu as brûlé plus que tu n'as mangé : tu as maigri.");
   const pill = "";
-  const weekLine = w ? `<div class="bal-week"><b>Sur ${w.days>1?`les ${w.days} derniers jours`:"le dernier jour"}${help("semaine")} :</b> ${w.avg<=0?`déficit moyen de ${int(-w.avg)} kcal/jour, soit environ <b>${kg(Math.max(0,w.kgWeek))} kg perdu par semaine</b>`:`surplus moyen de ${int(w.avg)} kcal/jour`}${pace>0?` · il te faut ${kg(pace)} kg/sem pour l'objectif`:""}.</div>` : "";
-  return `<div class="card bal"><h2><span>Est-ce que je maigris ?${help("bilan")}</span>${pill}</h2>
+  const wk = w ? (w.avg <= 0 ? `déficit moyen de ${int(-w.avg)} kcal/jour, soit environ <b>${kg(Math.abs(w.kgWeek))} kg perdu par semaine</b>` : `surplus moyen de ${int(w.avg)} kcal/jour, soit environ <b>${kg(Math.abs(w.kgWeek))} kg pris par semaine</b>`) : "";
+  const weekLine = w ? `<div class="bal-week"><b>Sur ${w.days>1?`les ${w.days} derniers jours`:"le dernier jour"}${help("semaine")} :</b> ${wk}${type !== "keep" && pace>0?` · il te faut ${kg(pace)} kg/sem pour l'objectif`:""}.</div>` : "";
+  const title = type === "gain" ? "Est-ce que je mange assez ?" : type === "keep" ? "Mon équilibre du jour" : "Est-ce que je maigris ?";
+  return `<div class="card bal"><h2><span>${title}${help("bilan")}</span>${pill}</h2>
     ${verdict}
     <div class="bal-bars">
       <div class="bal-row"><span>J'ai mangé</span><span class="bar"><i style="width:${(b.inK/max*100).toFixed(1)}%;background:var(--accent)"></i></span><b class="num">${int(b.inK)}</b></div>
       <div class="bal-row"><span>J'ai brûlé</span><span class="bar"><i style="width:${(b.out/max*100).toFixed(1)}%;background:var(--good)"></i></span><b class="num">${int(b.out)}</b></div>
     </div>
-    ${b.logged?`<div class="bal-big"><span class="num ${isDef?"good":"bad"}">${isDef?"−":"+"}${int(Math.abs(b.bal))}</span><small>kcal ${isDef?"en moins (déficit)":"en trop (surplus)"}</small></div>`:""}
+    ${b.logged?`<div class="bal-big"><span class="num ${(type==="gain" ? !isDef : type==="keep" ? Math.abs(b.bal)<=300 : isDef)?"good":"bad"}">${isDef?"−":"+"}${int(Math.abs(b.bal))}</span><small>kcal ${isDef?"en moins (déficit)":"en plus (surplus)"}</small></div>`:""}
     <ul class="bal-detail">
       <li><span>Ton corps au repos + la vie de tous les jours${help("base")}</span><span class="num">${int(b.base)}</span></li>
       <li><span>Tes pas${b.steps?` (${int(b.steps)})`:" (non notés)"}${help("pas")}</span><span class="num">${int(b.stepK)}</span></li>
       <li><span>Ton sport${help("sport")}</span><span class="num">${int(b.sport)}</span></li>
     </ul>
-    ${b.logged && isDef ? `<div class="note" style="margin-top:6px">Ce déficit correspond à environ ${int(def/7.7)} g de graisse.</div>` : ""}
+    ${b.logged && isDef && type === "lose" ? `<div class="note" style="margin-top:6px">Ce déficit correspond à environ ${int(def/7.7)} g de graisse.</div>` : ""}
     ${isToday && hour < 20 ? `<div class="note">La dépense est calculée sur la journée entière : le bilan se précise au fil des repas.</div>` : ""}
     ${weekLine}
     <details class="bal-how"><summary>Comment c'est calculé ?</summary><p>Métabolisme de base selon la formule de Mifflin-St Jeor (ton poids, ta taille, ton âge, ton sexe), multiplié par 1,2 pour la vie quotidienne. On ajoute tes pas au-delà de 3 000 par jour, puis ton sport : les calories que tu notes, ou sinon une estimation selon l'activité, la durée et ton poids. 7 700 kcal de déficit correspondent à environ 1 kg. Ce sont des estimations : ta courbe de poids reste la meilleure référence.</p></details>
@@ -824,16 +1181,20 @@ function realRate(){
   let num_ = 0, den = 0; xs.forEach((x,i) => { num_ += (x-mx)*(ys[i]-my); den += (x-mx)**2; });
   return den ? -num_/den : null; // kg perdus par jour (positif = perte)
 }
+// Paliers : tous les 5 kg pour perdre, tous les 2 kg pour prendre ; aucun pour garder son poids.
+function progRate(){ const r = realRate(), dir = dirOf(goalType()); return r == null ? null : (dir < 0 ? r : -r); } // kg/jour vers l'objectif
 function milestones(){
-  const p = state.profile, toLose = p.startWeight - p.goalWeight; if (toLose <= 0) return [];
-  const steps = []; for (let s = 5; s < toLose - 0.5; s += 5) steps.push(s); steps.push(Math.round(toLose*10)/10);
-  const last = latestWeight(), cur = last ? last.kg : p.startWeight, rate = realRate(), t = todayIso();
+  const p = state.profile, dir = dirOf(goalType()); if (!dir) return [];
+  const total = (p.goalWeight - p.startWeight) * dir; if (total <= 0) return [];
+  const stepKg = dir < 0 ? 5 : 2;
+  const steps = []; for (let s = stepKg; s < total - 0.5; s += stepKg) steps.push(s); steps.push(Math.round(total*10)/10);
+  const last = latestWeight(), cur = last ? last.kg : p.startWeight, rate = progRate(), t = todayIso();
   const span = daysBetween(p.startDate, p.weddingDate), w = sortedWeights();
   return steps.map((s, i) => {
-    const target = Math.round((p.startWeight - s)*10)/10;
-    const hit = w.find(x => x.kg <= target + 0.05);
-    const planned = addDays(p.startDate, Math.round(span * s / toLose));
-    const eta = !hit && rate && rate > 0.005 ? addDays(t, Math.ceil((cur - target)/rate)) : null;
+    const target = Math.round((p.startWeight + s*dir)*10)/10;
+    const hit = w.find(x => (x.kg - target) * dir >= -0.05);
+    const planned = addDays(p.startDate, Math.round(span * s / total));
+    const eta = !hit && rate && rate > 0.005 ? addDays(t, Math.ceil(Math.abs(cur - target)/rate)) : null;
     return {s, target, final: i === steps.length - 1, hit: hit ? hit.date : null, planned, eta};
   });
 }
@@ -841,20 +1202,20 @@ function nextMilestone(){ return milestones().find(m => !m.hit) || null; }
 const longDay = s => parse(s).toLocaleDateString("fr-FR",{day:"numeric",month:"long"});
 function viewMilestones(){
   const ms = milestones(); if (!ms.length) return "";
-  const rate = realRate(), wed = state.profile.weddingDate;
+  const rate = progRate(), wed = state.profile.weddingDate, dir = dirOf(goalType());
   const rows = ms.map(m => {
     let status;
     if (m.hit) status = `<span class="pill good">Atteint le ${esc(longDay(m.hit))}</span>`;
     else if (!m.eta) status = `<span class="ms-plan">Prévu vers le ${esc(longDay(m.planned))}</span>`;
     else {
       const diff = daysBetween(m.planned, m.eta);
-      const pill = diff <= -3 ? `<span class="pill good">${-diff} j d'avance</span>` : diff <= 3 ? `<span class="pill good">À l'heure</span>` : m.eta > wed ? `<span class="pill bad">Après le mariage</span>` : `<span class="pill warn">${diff} j de retard</span>`;
+      const pill = diff <= -3 ? `<span class="pill good">${-diff} j d'avance</span>` : diff <= 3 ? `<span class="pill good">À l'heure</span>` : m.eta > wed ? `<span class="pill bad">Après la date</span>` : `<span class="pill warn">${diff} j de retard</span>`;
       status = `<span class="ms-plan">Estimé le ${esc(longDay(m.eta))} · prévu le ${esc(longDay(m.planned))}</span>${pill}`;
     }
-    return `<div class="ms ${m.hit?"done":""}"><div class="ms-dot">${m.hit?"✓":m.final?"💍":""}</div><div class="ms-main"><div class="ms-t">${m.final?"Objectif ":""}−${kg(m.s, m.s%1?1:0)} kg <small>(${kg(m.target)} kg)</small></div><div class="ms-s">${status}</div></div></div>`;
+    return `<div class="ms ${m.hit?"done":""}"><div class="ms-dot">${m.hit?"✓":m.final?eventEmoji():""}</div><div class="ms-main"><div class="ms-t">${m.final?"Objectif ":""}${dir<0?"−":"+"}${kg(m.s, m.s%1?1:0)} kg <small>(${kg(m.target)} kg)</small></div><div class="ms-s">${status}</div></div></div>`;
   }).join("");
   return `<div class="card"><h2><span>Mes paliers${help("paliers")}</span><small>${rate&&rate>0.005?`rythme réel : ${kg(rate*7)} kg/sem`:""}</small></h2><div class="ms-list">${rows}</div>
-    ${!rate ? `<div class="note">Les dates estimées apparaîtront après quelques pesées sur au moins 5 jours.</div>` : rate <= 0.005 ? `<div class="note">Ton poids ne baisse pas ces derniers temps : pas d'estimation possible pour l'instant. Demande conseil à ton coach.</div>` : ""}</div>`;
+    ${!rate ? `<div class="note">Les dates estimées apparaîtront après quelques pesées sur au moins 5 jours.</div>` : rate <= 0.005 ? `<div class="note">Ton poids n'avance pas vers l'objectif ces derniers temps : pas d'estimation possible pour l'instant. Demande conseil à ton coach.</div>` : ""}</div>`;
 }
 
 function viewWeight(){
@@ -999,12 +1360,20 @@ function avgSteps(){ const t = todayIso(); let s = 0, n = 0; for (let i=0;i<7;i+
 
 function viewSettings(){
   const p = state.profile, sug = suggestedKcal(p);
-  return `<form id="settings-form" novalidate>
+  const type = goalType();
+  return `<div class="card account">
+    <div class="avatar" aria-hidden="true">${esc((me ? me.name : "?").slice(0,1).toUpperCase())}</div>
+    <div class="main"><div class="t">${esc(me ? me.name : "")}</div><div class="m">Connecté · tes données sont gardées en ligne</div></div>
+    <a class="btn ghost small" href="/logout">Déconnexion</a>
+  </div>
+  <form id="settings-form" novalidate>
   <div class="card"><h2>Mon objectif</h2>
-    <div class="field"><label for="g-wed">Date du mariage</label><input id="g-wed" name="weddingDate" type="date" value="${esc(p.weddingDate)}"></div>
+    <div class="field"><label for="g-type">Objectif</label><select id="g-type" name="goalType">${Object.entries(GOALS).map(([k,g])=>`<option value="${k}" ${type===k?"selected":""}>${g.emoji} ${esc(g.label)}</option>`).join("")}</select></div>
+    <div class="field"><label for="g-ev">C'est pour…</label><input id="g-ev" name="eventName" maxlength="40" value="${esc(eventName())}"></div>
+    <div class="field"><label for="g-wed">Date de l'objectif</label><input id="g-wed" name="weddingDate" type="date" value="${esc(p.weddingDate)}"></div>
     <div class="grid2">
       <div class="field"><label for="g-start">Poids de départ (kg)</label><input id="g-start" name="startWeight" inputmode="decimal" value="${esc(kg(p.startWeight))}"></div>
-      <div class="field"><label for="g-goal">Poids visé (kg)</label><input id="g-goal" name="goalWeight" inputmode="decimal" value="${esc(kg(p.goalWeight))}"></div>
+      <div class="field" ${type==="keep"?"hidden":""}><label for="g-goal">Poids visé (kg)</label><input id="g-goal" name="goalWeight" inputmode="decimal" value="${esc(kg(p.goalWeight))}"></div>
     </div>
     <div class="field"><label for="g-sdate">Date de départ</label><input id="g-sdate" name="startDate" type="date" value="${esc(p.startDate)}"></div>
   </div>
@@ -1021,9 +1390,14 @@ function viewSettings(){
     </div>
     ${(() => { const pl = kcalPlan(p); return pl ? `<div class="explain">
       <p>🔥 Ton corps brûle environ <b>${int(pl.burn)} kcal</b> par jour.</p>
-      <p>🍽️ Pour maigrir, mange <b>environ ${int(pl.target)} kcal</b> par jour : c'est ton budget conseillé.</p>
+      ${type === "keep" ? `<p>🍽️ Pour garder ton poids, mange <b>environ ${int(pl.target)} kcal</b> par jour : autant que ce que tu brûles.</p>
+      <p class="note" style="margin:6px 0 0">Si ton poids monte ou descend de plus d'1 kg sur 2 semaines, ajuste le budget de 100 à 150 kcal.</p>`
+      : type === "gain" ? `<p>🍽️ Pour prendre du poids, mange <b>environ ${int(pl.target)} kcal</b> par jour : un peu plus que ce que tu brûles.</p>
+      <p>📈 Résultat attendu : environ <b>${kg(pl.kgWeek)} kg pris par semaine</b>.</p>
+      <p class="note" style="margin:6px 0 0">Mange assez de protéines (viande, poisson, œufs, laitages, légumineuses) et fais de la musculation pour que ce soit du muscle. Si ton poids ne monte pas après 2 semaines, ajoute 150 kcal.</p>`
+      : `<p>🍽️ Pour maigrir, mange <b>environ ${int(pl.target)} kcal</b> par jour : c'est ton budget conseillé.</p>
       <p>📉 Résultat attendu : environ <b>${kg(pl.kgWeek)} kg perdu par semaine</b>.</p>
-      <p class="note" style="margin:6px 0 0">Manger moins que le budget fait maigrir plus vite, mais on a faim et on craque plus souvent. Manger plus ralentit la perte. Si ton poids ne baisse pas après 2 semaines, baisse le budget de 150 kcal.</p>
+      <p class="note" style="margin:6px 0 0">Manger moins que le budget fait maigrir plus vite, mais on a faim et on craque plus souvent. Manger plus ralentit la perte. Si ton poids ne baisse pas après 2 semaines, baisse le budget de 150 kcal.</p>`}
     </div>${Number(p.kcalGoal)!==pl.target?`<button class="btn ghost small" type="button" data-act="use-suggest" data-v="${pl.target}" style="margin-bottom:6px">Utiliser ${int(pl.target)} kcal</button>`:""}` : ""; })()}
   </div>
   <div class="err" id="set-err"></div>
@@ -1034,8 +1408,16 @@ function viewSettings(){
     ${(p.notes||[]).length ? (p.notes||[]).map((n,i)=>`<div class="item"><div class="main"><div class="t" style="font-weight:500">${esc(n)}</div></div><button class="del" type="button" data-act="del-note" data-i="${i}" aria-label="Oublier">✕</button></div>`).join("")
       : `<div class="note" style="margin:0">Rien pour l'instant. Parle-lui de tes goûts, de tes horaires ou de tes contraintes dans l'onglet Coach : il s'en souviendra.</div>`}
   </div>
+  ${viewReminders()}
+  <div class="card"><h2>Mon mot de passe</h2>
+    <form id="pw-form" novalidate>
+      <div class="grid2"><div class="field"><label for="pw-old">Actuel</label><input id="pw-old" name="old" type="password" autocomplete="current-password"></div>
+      <div class="field"><label for="pw-new">Nouveau</label><input id="pw-new" name="new" type="password" autocomplete="new-password" placeholder="6 caractères min."></div></div>
+      <button class="btn ghost block" type="submit">Changer le mot de passe</button>
+    </form>
+  </div>
   <div class="card"><h2>Sauvegarde</h2>
-    <div class="note" style="margin:0 0 12px">Tes données sont gardées sur ce téléphone uniquement. Fais une sauvegarde de temps en temps pour ne rien perdre si tu changes de téléphone.</div>
+    <div class="note" style="margin:0 0 12px">Tes données sont gardées en ligne dans ton compte : tu les retrouves sur n'importe quel téléphone en te connectant. Tu peux aussi en garder une copie.</div>
     <div class="btnrow"><button class="btn ghost" type="button" data-act="export">Exporter</button><button class="btn ghost" type="button" data-act="import">Importer</button></div>
   </div>
   <div class="card"><h2>Zone sensible</h2>
@@ -1187,29 +1569,29 @@ function sheetWorkout(date){
 /* ---------- événements ---------- */
 document.addEventListener("submit", e => {
   const f = e.target;
-  if (f.id === "setup-form"){
-    e.preventDefault();
-    const d = Object.fromEntries(new FormData(f).entries());
-    const sw = num(d.startWeight), loss = num(d.loss);
-    if (!d.weddingDate || d.weddingDate <= todayIso()) return void ($("setup-err").textContent = "Choisis une date de mariage à venir.");
-    if (!(sw>30 && sw<350)) return void ($("setup-err").textContent = "Entre ton poids, par exemple 92,4.");
-    if (!(loss>0 && loss<sw-30)) return void ($("setup-err").textContent = "Indique combien de kilos tu veux perdre.");
-    const t = todayIso();
-    state.profile = {weddingDate:d.weddingDate, startDate:t, startWeight:Math.round(sw*10)/10, goalWeight:Math.round((sw-loss)*10)/10, kcalGoal:0, activity:"1.375"};
-    if (!state.weights.some(w=>w.date===t)) state.weights.push({id:uid(), date:t, kg:Math.round(sw*10)/10});
-    tab = "accueil"; save("C'est parti !"); render();
-  }
   if (f.id === "settings-form"){
     e.preventDefault();
     const d = Object.fromEntries(new FormData(f).entries()), p = state.profile;
-    const sw = num(d.startWeight), gw = num(d.goalWeight), kc = num(d.kcalGoal), age = num(d.age), h = num(d.height);
+    const type = GOALS[d.goalType] ? d.goalType : goalType();
+    const sw = num(d.startWeight), kc = num(d.kcalGoal), age = num(d.age), h = num(d.height);
+    const gw = type === "keep" ? sw : num(d.goalWeight);
     const err = $("set-err");
-    if (!d.weddingDate) return void (err.textContent = "Indique la date du mariage.");
-    if (!(sw>30 && sw<350) || !(gw>30 && gw<sw)) return void (err.textContent = "Le poids visé doit être plus bas que le poids de départ.");
-    if (d.startDate && d.startDate >= d.weddingDate) return void (err.textContent = "La date de départ doit être avant le mariage.");
-    Object.assign(p, {weddingDate:d.weddingDate, startDate:d.startDate||p.startDate, startWeight:Math.round(sw*10)/10, goalWeight:Math.round(gw*10)/10,
+    if (!d.weddingDate) return void (err.textContent = "Indique la date de ton objectif.");
+    if (!(sw>30 && sw<350)) return void (err.textContent = "Indique ton poids de départ.");
+    if (type === "lose" && !(gw>30 && gw<sw)) return void (err.textContent = "Pour perdre du poids, le poids visé doit être plus bas que le poids de départ.");
+    if (type === "gain" && !(gw>sw && gw<350)) return void (err.textContent = "Pour prendre du poids, le poids visé doit être plus haut que le poids de départ.");
+    if (d.startDate && d.startDate >= d.weddingDate) return void (err.textContent = "La date de départ doit être avant la date de l'objectif.");
+    Object.assign(p, {goalType:type, eventName:(d.eventName||"").trim().slice(0,40) || "mon objectif", weddingDate:d.weddingDate, startDate:d.startDate||p.startDate,
+      startWeight:Math.round(sw*10)/10, goalWeight:Math.round(gw*10)/10,
       kcalGoal: kc>0 ? Math.round(kc) : 0, sex:d.sex||"", age: age>0 ? Math.round(age) : "", height: h>0 ? Math.round(h) : "", activity:d.activity});
     err.textContent = ""; save("Réglages enregistrés"); render();
+  }
+  if (f.id === "pw-form"){
+    e.preventDefault();
+    fetch("/api/password", {method:"POST", headers:{"Content-Type":"application/json"}, credentials:"same-origin", body: JSON.stringify({old: f.old.value, new: f.new.value})})
+      .then(r => r.json().then(j => [r.ok, j])).then(([ok, j]) => { toast(ok ? "Mot de passe changé ✓" : j.error); if (ok) f.reset(); })
+      .catch(() => toast("Pas de connexion. Réessaie."));
+    return;
   }
   if (f.id === "steps-form"){
     e.preventDefault();
@@ -1222,6 +1604,8 @@ document.addEventListener("submit", e => {
 });
 
 document.addEventListener("click", e => {
+  const sg = e.target.closest("[data-seg]");
+  if (sg){ tab = sg.dataset.seg; render(); return; }
   const go = e.target.closest("[data-tab-go]");
   if (go){ tab = go.dataset.tabGo; render(); window.scrollTo(0,0); return; }
   const tb = e.target.closest("#tabbar button, #gear");
@@ -1244,6 +1628,10 @@ document.addEventListener("click", e => {
   }
   else if (act === "coach-refresh") coach.show(true);
   else if (act === "profile-sheet") profileSheet();
+  else if (act === "fam-refresh"){ loadFamily(true).then(() => paintFamily(false)); }
+  else if (act === "rm-on") enableReminders();
+  else if (act === "rm-off") disableReminders();
+  else if (act === "rm-test"){ fetch("/api/push/test", {method:"POST", credentials:"same-origin"}).then(r => r.json()).then(j => toast(j.sent ? "Notification envoyée : regarde ton écran 🔔" : "Aucun appareil abonné : réactive les rappels.")).catch(() => toast("Pas de connexion.")); }
   else if (act === "help") infoSheet(b.dataset.k);
   else if (act === "chat-idea") sendChat(b.dataset.q);
   else if (act === "ideas") ideasSheet(b.dataset.date || todayIso());
@@ -1268,16 +1656,16 @@ document.addEventListener("click", e => {
   else if (act === "import") $("import-file").click();
   else if (act === "reset"){
     if (!b.dataset.armed){ b.dataset.armed = "1"; b.textContent = "Touche encore pour tout effacer"; b.classList.add("danger"); b.classList.remove("ghost"); return; }
-    state = empty(); save("Tout a été effacé"); tab = "accueil"; render();
+    setState(empty()); save("Tout a été effacé"); tab = "accueil"; render();
   }
 });
 
 function exportData(){
   const blob = new Blob([JSON.stringify(state, null, 1)], {type:"application/json"});
-  const name = "cap-mariage-" + todayIso() + ".json";
+  const name = "mon-cap-" + todayIso() + ".json";
   const file = (typeof File === "function") ? new File([blob], name, {type:"application/json"}) : null;
   if (file && navigator.canShare && navigator.canShare({files:[file]})){
-    navigator.share({files:[file], title:"Sauvegarde Cap Mariage"}).catch(()=>{});
+    navigator.share({files:[file], title:"Sauvegarde Mon Cap"}).catch(()=>{});
     return;
   }
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
@@ -1290,8 +1678,8 @@ $("import-file").addEventListener("change", e => {
     try {
       const d = JSON.parse(r.result);
       if (!d || typeof d !== "object" || !Array.isArray(d.weights)) throw 0;
-      state = Object.assign(empty(), d); save("Sauvegarde importée"); render();
-    } catch { toast("Ce fichier n'est pas une sauvegarde Cap Mariage."); }
+      setState(d); save("Sauvegarde importée"); render();
+    } catch { toast("Ce fichier n'est pas une sauvegarde Mon Cap."); }
     e.target.value = "";
   };
   r.readAsText(f);
@@ -1299,13 +1687,15 @@ $("import-file").addEventListener("change", e => {
 
 // Un point IA frais à chaque ouverture de l'appli (et au retour après 20 minutes).
 let hiddenAt = 0;
-window.addEventListener("pageshow", e => { render(); if (e.persisted) coach.launch(); });
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { hiddenAt = Date.now(); return; }
-  render(); if (hiddenAt && Date.now() - hiddenAt > 20*60e3) coach.launch(); else syncSteps();
+window.addEventListener("pageshow", e => { if (e.persisted && me) { pullData().finally(() => coach.launch()); } });
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden) { hiddenAt = Date.now(); if (dirty) pushData(); return; }
+  if (!me) return;
+  const changed = await pullData();
+  if (hiddenAt && Date.now() - hiddenAt > 20*60e3) coach.launch(); else { if (changed || tab !== "coach") render(); syncSteps(); }
 });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(()=>{});
-if (state.profile) coach.launch(); else render();
+boot();
 })();
 </script>
 </body>

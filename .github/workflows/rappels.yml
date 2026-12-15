@@ -1,0 +1,14 @@
+# Réveille le serveur de Mon Cap toutes les 30 minutes en soirée pour envoyer les rappels.
+# Le serveur n'envoie qu'un rappel par personne et par jour, à l'heure qu'elle a choisie,
+# et seulement si sa journée n'est pas encore notée.
+name: Rappels du soir
+on:
+  schedule:
+    - cron: "*/30 16-22 * * *"   # heure UTC : couvre 17h-23h30 en hiver et 18h-0h30 en été (heure de Paris)
+  workflow_dispatch: {}
+jobs:
+  rappels:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Envoyer les rappels
+        run: curl -fsS --max-time 120 --retry 2 --retry-delay 30 https://cap-mariage.onrender.com/cron/remind || true

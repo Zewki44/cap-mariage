@@ -1,8 +1,8 @@
 {
-  "name": "cap-mariage",
+  "name": "mon-cap",
   "version": "1.0.0",
   "private": true,
-  "description": "Appli perso de suivi poids, repas et sport jusqu'au mariage, protégée par mot de passe.",
+  "description": "Mon Cap : appli familiale de suivi forme (poids, repas, sport, coach IA, famille).",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -12,6 +12,8 @@
     "node": ">=18"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.14.0"
+    "@anthropic-ai/sdk": "^1.14.0",
+    "pg": "^8.23.1",
+    "web-push": "^4.0.0"
   }
 }

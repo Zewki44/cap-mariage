@@ -1,7 +1,7 @@
 {
-  "name": "Cap Mariage",
-  "short_name": "Cap Mariage",
-  "description": "Mon objectif poids jusqu'au mariage : pesées, repas et sport.",
+  "name": "Mon Cap",
+  "short_name": "Mon Cap",
+  "description": "Mon objectif forme en famille : poids, repas, sport et coach IA.",
   "lang": "fr",
   "start_url": "/",
   "scope": "/",

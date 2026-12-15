@@ -1,397 +1,258 @@
-// Cap Mariage : petit serveur qui protège l'appli par un mot de passe.
-// Le mot de passe se règle dans la variable d'environnement APP_PASSWORD (onglet "Environment" sur Render).
-// Une fois le bon mot de passe saisi, l'appareil reste connecté pendant 1 an (cookie signé).
-// Changer APP_PASSWORD déconnecte tous les appareils.
+// Mon Cap : serveur de l'appli familiale (comptes, données, famille, IA).
+// Variables d'environnement (onglet "Environment" sur Render) :
+//   APP_PASSWORD       code famille demandé à l'inscription (FAMILY_CODE le remplace s'il est défini)
+//   DATABASE_URL       base PostgreSQL (Neon) — sans elle, stockage dans un fichier local (essais seulement)
+//   ANTHROPIC_API_KEY  clé de l'IA Claude (facultative)
+//   SESSION_SECRET     facultatif : changer sa valeur déconnecte tout le monde
 
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-
-const Anthropic = require("@anthropic-ai/sdk");
+const { openStore } = require("./store");
+const { runAi, aiEnabled } = require("./ai");
+const push = require("./push");
 
 const PORT = process.env.PORT || 3000;
-// Clé de l'API Claude : variable ANTHROPIC_API_KEY sur Render. Sans elle, l'appli marche mais sans IA.
-const ai = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
-const MODEL = "claude-opus-5-5";
-const DAILY_AI_LIMIT = Number(process.env.AI_DAILY_LIMIT || 120); // garde-fou sur le coût
-let aiDay = "", aiCount = 0;
-const PASSWORD = process.env.APP_PASSWORD || "";
-const SECRET = crypto.createHash("sha256").update("cap-mariage:" + PASSWORD + ":" + (process.env.SESSION_SECRET || "")).digest();
-const COOKIE = "cm_session";
+const FAMILY_CODE = process.env.FAMILY_CODE || process.env.APP_PASSWORD || "";
+const SECRET = crypto.createHash("sha256").update("mon-cap:" + (process.env.SESSION_SECRET || process.env.APP_PASSWORD || "dev")).digest();
+const COOKIE = "mc_session";
 const MAX_AGE = 365 * 24 * 3600;
 const PUB = path.join(__dirname, "public");
 const INDEX = fs.readFileSync(path.join(PUB, "index.html"));
+let store, storeError = null;
+try { store = openStore(); } catch (e) { storeError = e.message; console.error(e.message); }
 
-// Fichiers sans donnée personnelle, servis sans mot de passe (nécessaires à l'installation sur l'iPhone).
+// Fichiers sans donnée personnelle, servis sans connexion (installation sur l'iPhone, écran de connexion).
 const PUBLIC_FILES = {
   "/manifest.webmanifest": "application/manifest+json",
   "/sw.js": "text/javascript; charset=utf-8",
-  "/icon-180.png": "image/png",
-  "/icon-192.png": "image/png",
-  "/icon-512.png": "image/png",
+  "/icon-180.png": "image/png", "/icon-192.png": "image/png", "/icon-512.png": "image/png",
 };
 const fileCache = {};
 for (const p of Object.keys(PUBLIC_FILES)) fileCache[p] = fs.readFileSync(path.join(PUB, p.slice(1)));
 
-const attempts = new Map();
-const blocked = ip => { const a = attempts.get(ip); return a && a.count >= 5 && Date.now() - a.last < 15 * 60 * 1000; };
-function fail(ip) {
-  const a = attempts.get(ip) || { count: 0, last: 0 };
-  if (Date.now() - a.last > 15 * 60 * 1000) a.count = 0;
-  a.count++; a.last = Date.now(); attempts.set(ip, a);
-}
-const sign = v => crypto.createHmac("sha256", SECRET).update(v).digest("base64url");
-function makeToken() { const exp = String(Math.floor(Date.now() / 1000) + MAX_AGE); return exp + "." + sign(exp); }
-function validToken(t) {
-  if (!t) return false;
-  const [exp, sig] = t.split(".");
-  if (!exp || !sig || Number(exp) < Date.now() / 1000) return false;
-  const a = Buffer.from(sign(exp)), b = Buffer.from(sig);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
-}
-const sameString = (a, b) => crypto.timingSafeEqual(crypto.createHash("sha256").update(a).digest(), crypto.createHash("sha256").update(b).digest());
-function cookies(req) {
-  const out = {};
-  (req.headers.cookie || "").split(";").forEach(p => { const i = p.indexOf("="); if (i > 0) out[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); });
-  return out;
-}
-const clientIp = req => (req.headers["x-forwarded-for"] || "").split(",")[0].trim() || req.socket.remoteAddress || "";
-
+/* ---------- Sécurité ---------- */
 const SECURITY = { "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer" };
+const attempts = new Map();
+const blocked = ip => { const a = attempts.get(ip); return a && a.count >= 8 && Date.now() - a.last < 15 * 60 * 1000; };
+function fail(ip) { const a = attempts.get(ip) || { count: 0, last: 0 }; if (Date.now() - a.last > 15 * 60 * 1000) a.count = 0; a.count++; a.last = Date.now(); attempts.set(ip, a); }
+const sign = v => crypto.createHmac("sha256", SECRET).update(v).digest("base64url");
+const makeToken = uid => { const v = uid + "." + (Math.floor(Date.now() / 1000) + MAX_AGE); return v + "." + sign(v); };
+function tokenUser(t) {
+  const parts = String(t || "").split("."); if (parts.length !== 3) return null;
+  const [uid, exp, sig] = parts, v = uid + "." + exp;
+  if (Number(exp) < Date.now() / 1000) return null;
+  const a = Buffer.from(sign(v)), b = Buffer.from(sig);
+  return a.length === b.length && crypto.timingSafeEqual(a, b) ? Number(uid) : null;
+}
+const sameString = (a, b) => crypto.timingSafeEqual(crypto.createHash("sha256").update(String(a)).digest(), crypto.createHash("sha256").update(String(b)).digest());
+function hashPassword(pw) { const salt = crypto.randomBytes(16); return salt.toString("hex") + ":" + crypto.scryptSync(pw, salt, 32).toString("hex"); }
+function checkPassword(pw, stored) {
+  const [salt, hash] = String(stored).split(":"); if (!salt || !hash) return false;
+  const h = crypto.scryptSync(pw, Buffer.from(salt, "hex"), 32);
+  return h.length === Buffer.from(hash, "hex").length && crypto.timingSafeEqual(h, Buffer.from(hash, "hex"));
+}
+function cookies(req) { const out = {}; (req.headers.cookie || "").split(";").forEach(p => { const i = p.indexOf("="); if (i > 0) out[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); }); return out; }
+const clientIp = req => (req.headers["x-forwarded-for"] || "").split(",")[0].trim() || req.socket.remoteAddress || "";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-function loginPage(message) {
+/* ---------- Écran de connexion / inscription ---------- */
+function authPage(mode, message, name) {
+  const signup = mode === "signup";
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Cap Mariage">
+<meta name="apple-mobile-web-app-title" content="Mon Cap">
+<meta name="theme-color" content="#5B4BDB">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png">
-<title>Cap Mariage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<title>Mon Cap</title>
 <style>
-:root{--bg:#F6F5FB;--surface:#fff;--line:#DCD9EC;--fg:#1C1B2E;--muted:#66637F;--accent:#5B4BDB;--on:#fff;--bad:#C2362E}
-@media (prefers-color-scheme:dark){:root{--bg:#12111F;--surface:#1B1A2C;--line:#312F49;--fg:#ECEAF8;--muted:#A3A0BE;--accent:#9C90FF;--on:#14112E;--bad:#F08A82;color-scheme:dark}}
+:root{--bg:#F6F5FB;--surface:#fff;--line:#DCD9EC;--fg:#1C1B2E;--muted:#66637F;--accent:#5B4BDB;--accent-soft:#E6E2FB;--on:#fff;--bad:#C2362E;--bad-soft:#F9DEDC}
+@media (prefers-color-scheme:dark){:root{--bg:#12111F;--surface:#1B1A2C;--line:#312F49;--fg:#ECEAF8;--muted:#A3A0BE;--accent:#9C90FF;--accent-soft:#2D2858;--on:#14112E;--bad:#F08A82;--bad-soft:#3E1D1B;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font-family:-apple-system,"Segoe UI",system-ui,sans-serif;padding:16px}
-form{width:min(380px,100%);background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:28px 22px;display:grid;gap:14px;text-align:center}
-img{width:72px;height:72px;border-radius:18px;margin:0 auto}
-h1{margin:0;font-size:1.6rem}
-p{margin:0;color:var(--muted);font-size:.95rem}
-input{width:100%;font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
-button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:14px;background:var(--accent);color:var(--on);cursor:pointer}
-.err{color:var(--bad);font-size:.92rem}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg);color:var(--fg);font-family:Inter,-apple-system,"Segoe UI",system-ui,sans-serif;
+  padding:max(24px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.brand{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:22px;text-align:center}
+.brand img{width:76px;height:76px;border-radius:20px;box-shadow:0 10px 30px rgba(91,75,219,.35)}
+h1{margin:0;font-family:Outfit,Inter,sans-serif;font-size:2rem;letter-spacing:-.01em}
+.brand p{margin:0;color:var(--muted)}
+.box{width:min(400px,100%);background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:20px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:14px;padding:4px;margin-bottom:18px}
+.tabs a{text-align:center;padding:10px;border-radius:11px;color:var(--muted);text-decoration:none;font-weight:600;font-size:.95rem}
+.tabs a.on{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+form{display:grid;gap:12px}
+label{display:grid;gap:5px;font-size:.85rem;color:var(--muted);font-weight:500}
+input{width:100%;font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:13px 14px}
+input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+button{font:inherit;font-weight:600;font-size:1rem;border:0;border-radius:14px;padding:15px;background:var(--accent);color:var(--on);cursor:pointer;margin-top:4px}
+.err{background:var(--bad-soft);color:var(--bad);border-radius:12px;padding:10px 12px;font-size:.9rem}
+.hint{font-size:.82rem;color:var(--muted);line-height:1.45;margin:2px 0 0}
 </style></head><body>
-<form method="post" action="/login">
-  <img src="/icon-192.png" alt="">
-  <h1>Cap Mariage</h1>
-  <p>Entre ton mot de passe. Ce téléphone s'en souviendra pendant un an.</p>
-  ${message ? `<div class="err">${message}</div>` : ""}
-  <input type="password" name="password" aria-label="Mot de passe" placeholder="Mot de passe" autocomplete="current-password" autofocus required>
-  <button type="submit">Ouvrir</button>
-</form></body></html>`;
-}
-/* ---------- IA (Claude) ---------- */
-const MEAL_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  required: ["is_food", "name", "kcal", "items", "confidence", "note"],
-  properties: {
-    is_food: { type: "boolean" },
-    name: { type: "string" },
-    kcal: { type: "integer" },
-    items: {
-      type: "array",
-      items: { type: "object", additionalProperties: false, required: ["name", "kcal"], properties: { name: { type: "string" }, kcal: { type: "integer" } } },
-    },
-    confidence: { type: "string", enum: ["faible", "moyenne", "bonne"] },
-    note: { type: "string" },
-  },
-};
-const COACH_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  required: ["title", "message", "tip", "improve", "tone"],
-  properties: {
-    title: { type: "string" },
-    message: { type: "string" },
-    tip: { type: "string" },
-    improve: { type: "string" },
-    tone: { type: "string", enum: ["bravo", "conseil", "attention"] },
-  },
-};
-
-const MEAL_PROMPT = `Tu es nutritionniste. Estime les calories du repas visible sur la photo.
-- Identifie chaque aliment et estime sa portion d'après ce que tu vois (taille de l'assiette, des couverts, de l'emballage).
-- Donne un total réaliste en kcal pour ce qui est dans l'assiette, pas pour une portion « type ».
-- "name" : un nom court et naturel du plat, en français (ex. « Poulet, riz et haricots verts »).
-- "items" : le détail par aliment, en français, avec les kcal de chacun ; la somme doit faire "kcal".
-- "confidence" : "bonne" si les aliments et portions sont clairs, "faible" si la photo est floue, partielle ou ambiguë (sauces, fritures, quantités cachées).
-- "note" : une phrase courte, utile pour corriger l'estimation (ex. « La sauce peut ajouter 100 à 150 kcal. »). Pas de morale.
-- Si la photo ne montre pas de nourriture, mets is_food à false, kcal à 0, items vide et explique dans note.`;
-
-const COACH_PROMPT = `Tu es le coach bienveillant d'une personne qui veut perdre du poids avant son mariage.
-On te donne les données de sa journée et de sa progression. Fais-lui un point à l'ouverture de l'appli, en français, en la tutoyant, en trois parties :
-1. "message" : ce qu'elle devrait faire maintenant ou pour la suite de la journée (le plus important).
-2. "tip" : une astuce pratique et concrète liée à sa situation (repas, faim, sommeil, eau, sport, organisation) ; varie les astuces d'une fois à l'autre, évite les banalités.
-3. "improve" : le point principal à améliorer, tiré des tendances des 7 derniers jours (régularité des pesées, repas non notés, eau, sport, déficit trop faible ou trop fort, boissons sucrées ou alcool…). Si tout va bien, dis ce qui marche et comment le consolider.
-Chaque partie fait 1 à 2 phrases, 220 caractères au maximum.
-- Base-toi sur les données : heure qu'il est, calories déjà mangées vs objectif, repas notés ou non, sport et pas, tendance du poids, avance ou retard sur l'objectif, jours restants.
-- Utilise le bilan calorique (mangé et bu moins dépensé) : dis clairement si la personne est en déficit ou en surplus et de combien, et ce que ça implique pour la suite de la journée (marge restante pour le dîner, ou activité pour compenser un surplus). La dépense est prévue pour la journée entière : le matin, le déficit affiché est normalement grand puisque les repas ne sont pas encore pris, ne le présente pas comme un exploit.
-- Compare la moyenne des 7 derniers jours au rythme nécessaire pour l'objectif. Un déficit au-delà de 1000 kcal par jour de façon répétée est trop agressif : dis-le avec douceur.
-- Sois concret et actionnable maintenant (ex. une idée de dîner qui tient dans les calories restantes, une marche de 20 minutes si peu de pas, boire de l'eau, se peser demain matin).
-- Si tout va bien, félicite brièvement et donne un petit conseil pour garder le cap.
-- Pas de culpabilisation, pas de régime extrême : ne propose jamais de manger moins de 1200 kcal sur la journée ni de sauter des repas.
-- "title" : 2 à 6 mots, qui résume le point du moment.
-- "tone" : "bravo" si c'est surtout une félicitation, "attention" si quelque chose demande vraiment de l'attention (gros dépassement, retard important), sinon "conseil".`;
-
-function aiAllowed() {
-  const d = new Date().toISOString().slice(0, 10);
-  if (d !== aiDay) { aiDay = d; aiCount = 0; }
-  if (aiCount >= DAILY_AI_LIMIT) return false;
-  aiCount++;
-  return true;
+<script>try{localStorage.removeItem("mon-cap:me")}catch(e){}</script>
+<div class="brand"><img src="/icon-192.png" alt=""><h1>Mon Cap</h1><p>${signup ? "Crée ton compte en 30 secondes" : "Content de te revoir !"}</p></div>
+<div class="box">
+  <div class="tabs"><a href="/?mode=login" class="${signup ? "" : "on"}">Se connecter</a><a href="/?mode=signup" class="${signup ? "on" : ""}">Créer un compte</a></div>
+  <form method="post" action="${signup ? "/signup" : "/login"}">
+    ${message ? `<div class="err" role="alert">${esc(message)}</div>` : ""}
+    <label>Prénom<input name="name" autocomplete="username" required maxlength="30" value="${esc(name || "")}" placeholder="ex. Léa"></label>
+    <label>Mot de passe<input type="password" name="password" autocomplete="${signup ? "new-password" : "current-password"}" required minlength="${signup ? 6 : 1}" placeholder="${signup ? "6 caractères minimum" : ""}"></label>
+    ${signup ? `<label>Code famille<input name="code" required autocomplete="off" placeholder="donné par la personne qui t'invite"></label>
+    <p class="hint">Le code famille permet de rejoindre l'appli. Tes données restent privées : les autres ne voient jamais ton poids.</p>` : ""}
+    <button type="submit">${signup ? "Créer mon compte" : "Se connecter"}</button>
+  </form>
+</div>
+</body></html>`;
 }
 
-const CHAT_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  required: ["reply", "changes"],
-  properties: {
-    reply: { type: "string" },
-    changes: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["field", "value", "label"],
-        properties: {
-          field: { type: "string", enum: ["kcalGoal", "goalWeight", "weddingDate", "activity", "height", "age", "sex", "note"] },
-          value: { type: "string" },
-          label: { type: "string" },
-        },
-      },
-    },
-  },
-};
-
-const CHAT_PROMPT = `Tu es le coach personnel, bienveillant et compétent, d'une personne qui veut perdre du poids avant son mariage. Tu discutes avec elle dans son appli, en français, en la tutoyant.
-Tu connais ses données (profil, journée en cours, 7 derniers jours, bilan calorique, ce qu'elle t'a déjà confié) : elles sont fournies plus bas. Utilise-les pour des réponses personnalisées et concrètes.
-
-Style :
-- Réponses courtes et claires (en général 2 à 6 phrases), des mots simples : la personne n'y connaît pas grand-chose en nutrition. Explique les termes techniques quand tu les utilises.
-- Des listes courtes seulement quand c'est vraiment utile (idées de repas, étapes). Pas de titres.
-- Bienveillant, jamais culpabilisant. Pas de régime extrême : jamais sous 1200 kcal/jour (1500 pour un homme), pas de jeûne prolongé, pas de produits miracles. Pour un problème de santé (douleur, malaise, trouble alimentaire, médicament, grossesse), conseille d'en parler à un médecin.
-
-Adapter le profil :
-- Quand la personne te donne une info qui devrait changer son profil, propose le changement dans "changes" (la personne devra le valider d'un bouton ; ne dis pas que c'est déjà fait, dis que tu le proposes).
-- Champs possibles :
-  • kcalGoal : budget calories par jour (entier, ex. "1900"). Propose-le si elle a trop faim, stagne, perd trop vite, ou le demande. Reste raisonnable : ajuste par paliers de 100 à 200 kcal.
-  • goalWeight : poids visé en kg (ex. "74.5").
-  • weddingDate : date du mariage, format AAAA-MM-JJ.
-  • activity : niveau d'activité quotidienne, exactement une de ces valeurs : "1.2" (sédentaire), "1.375" (légèrement actif), "1.55" (actif), "1.725" (très actif).
-  • height (cm, entier), age (entier), sex ("h" ou "f").
-  • note : une info durable à retenir pour la suite (goûts, allergies, horaires, contraintes, sport pratiqué, motivations…), en une phrase courte à la 3e personne (ex. "N'aime pas le poisson", "Travaille de nuit 3 fois par semaine").
-- "label" : une phrase courte qui décrit le changement pour le bouton (ex. "Budget : 1850 → 1950 kcal/jour", "Retenir : n'aime pas le poisson").
-- Ne propose pas de changement si rien de nouveau n'a été dit. Ne redemande pas une info déjà présente dans les données.
-- "changes" est une liste vide quand il n'y a rien à changer.`;
-
-const IDEAS_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  required: ["ideas"],
-  properties: {
-    ideas: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["name", "kcal", "why", "ingredients", "minutes"],
-        properties: {
-          name: { type: "string" },
-          kcal: { type: "integer" },
-          why: { type: "string" },
-          ingredients: { type: "array", items: { type: "string" } },
-          minutes: { type: "integer" },
-        },
-      },
-    },
-  },
-};
-
-const IDEAS_PROMPT = `Tu es un coach en nutrition, pratique et gourmand. Propose exactement 3 idées pour le repas demandé, en français, pour une personne qui veut perdre du poids avant son mariage.
-- Chaque idée doit tenir dans le nombre de calories visé pour ce repas (fourni), sans trop le dépasser ni être ridiculement petite. Varie les styles (une très rapide, une plus gourmande, une originale).
-- Respecte absolument ses goûts, allergies et contraintes ("ce_que_tu_sais_de_moi") et sa demande éventuelle (ex. « rapide », « végétarien », « avec ce que j'ai : … »).
-- Tiens compte de ce qu'elle a déjà mangé aujourd'hui pour équilibrer (ex. plus de légumes ou de protéines si la journée en a manqué).
-- Des plats simples, avec des ingrédients de supermarché français, des portions réalistes en grammes.
-- "name" : nom court et appétissant. "kcal" : estimation réaliste du total. "why" : une phrase sur pourquoi c'est un bon choix maintenant (rassasiant, protéines, léger…). "ingredients" : 3 à 7 éléments avec quantités (ex. "120 g de blanc de poulet"). "minutes" : temps de préparation.`;
-
-async function askClaude(content, system, schema, history) {
-  const params = {
-    model: MODEL,
-    max_tokens: 16000,
-    output_config: { effort: "high", format: { type: "json_schema", schema } },
-    system,
-    messages: history || [{ role: "user", content }],
-  };
-  let response;
-  try {
-    // Repli automatique sur un autre modèle si celui-ci décline la demande.
-    response = await ai.beta.messages.create({ ...params, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" });
-  } catch (e) {
-    if (!(e instanceof Anthropic.BadRequestError)) throw e;
-    console.error("IA : repli refusé, nouvel essai sans repli :", e.message);
-    response = await ai.messages.create(params);
-  }
-  if (response.stop_reason === "refusal") throw Object.assign(new Error("refus"), { code: "refusal" });
-  if (response.stop_reason === "max_tokens") throw Object.assign(new Error("réponse coupée"), { code: "truncated" });
-  const text = response.content.filter(b => b.type === "text").map(b => b.text).join("");
-  return JSON.parse(text);
-}
-
-function readJson(req, limit) {
+/* ---------- Utilitaires HTTP ---------- */
+function send(res, status, body, headers = {}) { res.writeHead(status, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY, ...headers }); res.end(body); }
+function sendJson(res, status, obj) { res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...SECURITY }); res.end(JSON.stringify(obj)); }
+function readBody(req, limit) {
   return new Promise((resolve, reject) => {
     let size = 0; const chunks = [];
     req.on("data", c => { size += c.length; if (size > limit) { reject(Object.assign(new Error("trop gros"), { code: "too_large" })); req.destroy(); } else chunks.push(c); });
-    req.on("end", () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString("utf8"))); } catch { reject(Object.assign(new Error("json"), { code: "bad_json" })); } });
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
     req.on("error", reject);
   });
 }
+async function readJson(req, limit) { const t = await readBody(req, limit); try { return JSON.parse(t || "{}"); } catch { throw Object.assign(new Error("json"), { code: "bad_json" }); } }
+const sessionCookie = (req, uid) => `${COOKIE}=${uid ? makeToken(uid) : ""}; Max-Age=${uid ? MAX_AGE : 0}; Path=/; HttpOnly; SameSite=Lax${(req.headers["x-forwarded-proto"] || "") === "https" ? "; Secure" : ""}`;
 
-function sendJson(res, status, obj) {
-  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...SECURITY });
-  res.end(JSON.stringify(obj));
-}
-
-async function handleAi(req, res, kind) {
-  if (!ai) return sendJson(res, 503, { error: "L'IA n'est pas encore branchée : ajoute la clé ANTHROPIC_API_KEY sur Render." });
-  let body;
-  try { body = await readJson(req, kind === "meal" ? 8 * 1024 * 1024 : 64 * 1024); }
-  catch (e) { return sendJson(res, 400, { error: e.code === "too_large" ? "La photo est trop lourde." : "Requête invalide." }); }
-  if (!aiAllowed()) return sendJson(res, 429, { error: "Limite d'analyses IA atteinte pour aujourd'hui. Réessaie demain." });
-  try {
-    if (kind === "meal" && typeof body.text === "string") {
-      const text = body.text.trim().slice(0, 600);
-      if (text.length < 2) return sendJson(res, 400, { error: "Décris ce que tu as mangé." });
-      const result = await askClaude([{ type: "text", text: `Repas décrit par l'utilisateur (pas de photo) : « ${text} »` }],
-        MEAL_PROMPT + `\n\nIci il n'y a pas de photo : estime d'après la description. Sans quantité précisée, prends une portion normale pour un adulte (au restaurant : une portion de restaurant). Mets "confidence" à "moyenne" par défaut, "bonne" seulement si les quantités sont données, "faible" si c'est très vague. Dans "note", indique comment ajuster si la portion était plus petite ou plus grande. Si le texte ne décrit pas de nourriture ni de boisson, mets is_food à false.`,
-        MEAL_SCHEMA);
-      return sendJson(res, 200, result);
-    }
-    if (kind === "meal") {
-      const m = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(String(body.image || ""));
-      if (!m) return sendJson(res, 400, { error: "Photo illisible." });
-      const hint = String(body.hint || "").slice(0, 200);
-      const result = await askClaude([
-        { type: "image", source: { type: "base64", media_type: m[1], data: m[2] } },
-        { type: "text", text: hint ? `Précision de l'utilisateur : ${hint}` : "Estime les calories de ce repas." },
-      ], MEAL_PROMPT, MEAL_SCHEMA);
-      return sendJson(res, 200, result);
-    }
-    if (kind === "ideas") {
-      const req_ = {
-        repas: String(body.meal || "").slice(0, 40),
-        calories_visees_pour_ce_repas: Math.max(80, Math.min(2000, Math.round(Number(body.kcal) || 500))),
-        demande: String(body.wish || "").slice(0, 300),
-      };
-      const data = JSON.stringify({ demande_du_repas: req_, donnees: body.summary || {} }).slice(0, 16000);
-      const result = await askClaude([{ type: "text", text: data }], IDEAS_PROMPT, IDEAS_SCHEMA);
-      return sendJson(res, 200, result);
-    }
-    if (kind === "chat") {
-      const hist = (Array.isArray(body.history) ? body.history : []).slice(-16)
-        .filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.text === "string" && m.text.trim())
-        .map(m => ({ role: m.role, content: m.text.slice(0, 2000) }));
-      while (hist.length && hist[0].role !== "user") hist.shift();
-      if (!hist.length || hist[hist.length - 1].role !== "user") return sendJson(res, 400, { error: "Message vide." });
-      const data = JSON.stringify(body.summary || {}).slice(0, 16000);
-      const result = await askClaude(null, `${CHAT_PROMPT}\n\nDonnées actuelles de la personne (JSON) :\n${data}`, CHAT_SCHEMA, hist);
-      return sendJson(res, 200, result);
-    }
-    const summary = JSON.stringify(body.summary || {}).slice(0, 12000);
-    const result = await askClaude([{ type: "text", text: `Données (JSON) :\n${summary}` }], COACH_PROMPT, COACH_SCHEMA);
-    return sendJson(res, 200, result);
-  } catch (e) {
-    console.error("IA :", e && (e.status || e.code), e && e.message);
-    if (e instanceof Anthropic.AuthenticationError) return sendJson(res, 502, { error: "La clé ANTHROPIC_API_KEY est refusée. Vérifie-la sur Render." });
-    if (e instanceof Anthropic.RateLimitError) return sendJson(res, 503, { error: "L'IA est très demandée. Réessaie dans un instant." });
-    if (e && e.code === "refusal") return sendJson(res, 422, { error: "L'IA n'a pas pu analyser cette photo." });
-    return sendJson(res, 502, { error: "L'IA n'a pas répondu. Réessaie dans un instant." });
-  }
-}
-
-/* ---------- Pas envoyés par le Raccourci Apple (app Santé) ---------- */
-// Clé secrète propre à l'installation, dérivée du mot de passe : elle change si APP_PASSWORD change.
-const STEPS_KEY = crypto.createHmac("sha256", SECRET).update("steps-sync").digest("base64url").slice(0, 24);
-const stepsStore = {}; // { "AAAA-MM-JJ": { steps, at } } — en mémoire (perdu si le serveur s'endort ; le raccourci renvoie à chaque passage)
+/* ---------- Pas envoyés par un Raccourci Apple (un lien par personne) ---------- */
+const stepsKey = uid => crypto.createHmac("sha256", SECRET).update("steps:" + uid).digest("base64url").slice(0, 24);
 const parisDate = (d = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
-function parseSteps(v) {
-  const s = String(v || "").replace(/[\s  ]/g, "").replace(",", ".");
-  const n = Math.round(parseFloat(s));
-  return Number.isFinite(n) && n >= 0 && n < 200000 ? n : null;
-}
-function handleStepsPush(url, res) {
-  const key = url.searchParams.get("key") || "";
-  if (!sameString(key, STEPS_KEY)) return sendJson(res, 403, { error: "Clé invalide : recopie l'adresse depuis les Réglages de l'appli." });
-  const n = parseSteps(url.searchParams.get("steps"));
-  if (n == null) return sendJson(res, 400, { error: "Nombre de pas illisible." });
-  let date = url.searchParams.get("date") || "";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) date = parisDate();
-  stepsStore[date] = { steps: n, at: Date.now() };
-  for (const d of Object.keys(stepsStore).sort().slice(0, -14)) delete stepsStore[d];
-  res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", ...SECURITY });
-  return res.end(`OK : ${n} pas enregistrés pour le ${date}`);
+function parseSteps(v) { const n = Math.round(parseFloat(String(v || "").replace(/[\s  ]/g, "").replace(",", "."))); return Number.isFinite(n) && n >= 0 && n < 200000 ? n : null; }
+
+/* ---------- Classement : on ne garde que des chiffres non sensibles ---------- */
+function cleanStats(s) {
+  const n = (v, lo, hi) => { v = Number(v); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : null; };
+  return {
+    goalType: ["lose", "keep", "gain"].includes(s.goalType) ? s.goalType : "lose",
+    eventName: String(s.eventName || "").slice(0, 40),
+    progress: n(s.progress, 0, 100), trend: ["up", "down", "flat"].includes(s.trend) ? s.trend : "flat",
+    daysLeft: n(s.daysLeft, -999, 9999), streak: n(s.streak, 0, 999), lastActive: n(s.lastActive, 0, 9e15),
+  };
 }
 
-function send(res, status, body, headers = {}) {
-  res.writeHead(status, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY, ...headers });
-  res.end(body);
-}
-
-http.createServer((req, res) => {
+/* ---------- Serveur ---------- */
+http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
   const ip = clientIp(req);
-
-  if (url.pathname === "/healthz") { res.writeHead(200); return res.end("ok"); }
-  if (PUBLIC_FILES[url.pathname]) {
-    res.writeHead(200, { "Content-Type": PUBLIC_FILES[url.pathname], "Cache-Control": url.pathname === "/sw.js" ? "no-cache" : "public, max-age=86400", ...SECURITY });
-    return res.end(fileCache[url.pathname]);
-  }
-  if (!PASSWORD) return send(res, 503, loginPage("Le site n'est pas encore configuré : ajoute la variable APP_PASSWORD sur Render."));
-
-  if (url.pathname === "/login" && req.method === "POST") {
-    let body = "";
-    req.on("data", c => { body += c; if (body.length > 4096) req.destroy(); });
-    req.on("end", () => {
-      if (blocked(ip)) return send(res, 429, loginPage("Trop d'essais. Réessaie dans 15 minutes."));
-      const pw = new URLSearchParams(body).get("password") || "";
-      if (!sameString(pw, PASSWORD)) { fail(ip); return send(res, 401, loginPage("Mot de passe incorrect.")); }
-      attempts.delete(ip);
-      const secure = (req.headers["x-forwarded-proto"] || "") === "https" ? "; Secure" : "";
-      send(res, 303, "", { Location: "/", "Set-Cookie": `${COOKIE}=${makeToken()}; Max-Age=${MAX_AGE}; Path=/; HttpOnly; SameSite=Lax${secure}` });
-    });
-    return;
-  }
-  if (url.pathname === "/logout") {
-    return send(res, 303, "", { Location: "/", "Set-Cookie": `${COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`, "Clear-Site-Data": '"cache"' });
-  }
-  if (url.pathname === "/api/steps/push" && (req.method === "GET" || req.method === "POST")) return handleStepsPush(url, res);
-  const authed = validToken(cookies(req)[COOKIE]);
-  if (url.pathname.startsWith("/api/")) {
-    if (!authed) return sendJson(res, 401, { error: "Session expirée : rouvre l'appli et entre ton mot de passe." });
-    if (req.method === "GET" && url.pathname === "/api/status") return sendJson(res, 200, { ai: !!ai });
-    if (req.method === "GET" && url.pathname === "/api/steps") return sendJson(res, 200, { steps: stepsStore });
-    if (req.method === "GET" && url.pathname === "/api/steps/link") {
-      const base = `${req.headers["x-forwarded-proto"] || "http"}://${req.headers.host}`;
-      return sendJson(res, 200, { url: `${base}/api/steps/push?key=${STEPS_KEY}&steps=` });
+  try {
+    if (url.pathname === "/healthz") { res.writeHead(200); return res.end("ok"); }
+    if (PUBLIC_FILES[url.pathname]) {
+      res.writeHead(200, { "Content-Type": PUBLIC_FILES[url.pathname], "Cache-Control": url.pathname === "/sw.js" ? "no-cache" : "public, max-age=86400", ...SECURITY });
+      return res.end(fileCache[url.pathname]);
     }
-    if (req.method === "POST" && url.pathname === "/api/analyze-meal") return void handleAi(req, res, "meal");
-    if (req.method === "POST" && url.pathname === "/api/coach") return void handleAi(req, res, "coach");
-    if (req.method === "POST" && url.pathname === "/api/chat") return void handleAi(req, res, "chat");
-    if (req.method === "POST" && url.pathname === "/api/ideas") return void handleAi(req, res, "ideas");
-    return sendJson(res, 404, { error: "Introuvable" });
+    if (storeError) return send(res, 503, authPage("login", "L'appli est en cours de mise à jour. Réessaie dans quelques minutes."));
+
+    // Connexion / inscription
+    if ((url.pathname === "/login" || url.pathname === "/signup") && req.method === "POST") {
+      const signup = url.pathname === "/signup", mode = signup ? "signup" : "login";
+      const f = new URLSearchParams(await readBody(req, 4096));
+      const name = (f.get("name") || "").trim().replace(/\s+/g, " "), pw = f.get("password") || "";
+      if (blocked(ip)) return send(res, 429, authPage(mode, "Trop d'essais. Réessaie dans 15 minutes.", name));
+      if (signup) {
+        if (!FAMILY_CODE) return send(res, 503, authPage(mode, "L'appli n'est pas encore configurée (code famille manquant)."));
+        if (!sameString(f.get("code") || "", FAMILY_CODE)) { fail(ip); return send(res, 401, authPage(mode, "Code famille incorrect.", name)); }
+        if (name.length < 2 || name.length > 30) return send(res, 400, authPage(mode, "Indique ton prénom (2 à 30 caractères).", name));
+        if (pw.length < 6) return send(res, 400, authPage(mode, "Le mot de passe doit faire au moins 6 caractères.", name));
+        const u = await store.createUser(name, hashPassword(pw));
+        if (!u) return send(res, 409, authPage(mode, "Ce prénom est déjà pris. Ajoute une initiale (ex. « Léa M. »).", name));
+        attempts.delete(ip);
+        return send(res, 303, "", { Location: "/?welcome=1", "Set-Cookie": sessionCookie(req, u.id) });
+      }
+      const u = await store.findUser(name);
+      if (!u || !checkPassword(pw, u.pass_hash)) { fail(ip); return send(res, 401, authPage(mode, "Prénom ou mot de passe incorrect.", name)); }
+      attempts.delete(ip);
+      return send(res, 303, "", { Location: "/", "Set-Cookie": sessionCookie(req, u.id) });
+    }
+    if (url.pathname === "/logout") return send(res, 303, "", { Location: "/", "Set-Cookie": sessionCookie(req, 0), "Clear-Site-Data": '"cache"' });
+
+    // Réveil des rappels (appelé par GitHub Actions toutes les 30 min). Sans danger : au plus un rappel par personne et par jour.
+    if (url.pathname === "/cron/remind") {
+      if (Date.now() - (global.lastCron || 0) < 60e3) return sendJson(res, 429, { error: "Trop tôt." });
+      global.lastCron = Date.now();
+      return sendJson(res, 200, await push.runReminders(store));
+    }
+
+    // Pas envoyés par le Raccourci Apple (sans connexion, avec la clé personnelle)
+    if (url.pathname === "/api/steps/push") {
+      const uid = Number(url.searchParams.get("u"));
+      if (!uid || !sameString(url.searchParams.get("key") || "", stepsKey(uid))) return sendJson(res, 403, { error: "Clé invalide : recopie l'adresse depuis les Réglages de l'appli." });
+      const n = parseSteps(url.searchParams.get("steps")); if (n == null) return sendJson(res, 400, { error: "Nombre de pas illisible." });
+      let date = url.searchParams.get("date") || ""; if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) date = parisDate();
+      await store.putSteps(uid, date, n, Date.now());
+      res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", ...SECURITY }); return res.end(`OK : ${n} pas enregistrés pour le ${date}`);
+    }
+
+    const uid = tokenUser(cookies(req)[COOKIE]);
+    const user = uid ? await store.getUser(uid) : null;
+
+    if (url.pathname.startsWith("/api/")) {
+      if (!user) return sendJson(res, 401, { error: "Session expirée : rouvre l'appli et reconnecte-toi." });
+      const route = req.method + " " + url.pathname;
+      switch (route) {
+        case "GET /api/me": return sendJson(res, 200, { id: user.id, name: user.name, ai: aiEnabled() });
+        case "GET /api/data": { const d = await store.getData(user.id); return sendJson(res, 200, d || { data: null, rev: 0 }); }
+        case "PUT /api/data": {
+          const body = await readJson(req, 3 * 1024 * 1024);
+          if (!body.data || typeof body.data !== "object") return sendJson(res, 400, { error: "Données invalides." });
+          return sendJson(res, 200, { rev: await store.putData(user.id, body.data) });
+        }
+        case "POST /api/password": {
+          const body = await readJson(req, 4096), u = await store.findUser(user.name);
+          if (!checkPassword(String(body.old || ""), u.pass_hash)) return sendJson(res, 400, { error: "Mot de passe actuel incorrect." });
+          if (String(body.new || "").length < 6) return sendJson(res, 400, { error: "Le nouveau mot de passe doit faire au moins 6 caractères." });
+          await store.setPassword(user.id, hashPassword(String(body.new))); return sendJson(res, 200, { ok: true });
+        }
+        case "POST /api/stats": { const body = await readJson(req, 8192); await store.putStats(user.id, cleanStats(body.stats || {})); return sendJson(res, 200, { ok: true }); }
+        case "GET /api/family": return sendJson(res, 200, { me: user.id, people: await store.family() });
+        case "GET /api/messages": return sendJson(res, 200, { me: user.id, messages: await store.messages(Number(url.searchParams.get("after")) || 0, 100) });
+        case "POST /api/messages": {
+          const body = await readJson(req, 8192), text = String(body.text || "").trim().slice(0, 1000);
+          if (!text) return sendJson(res, 400, { error: "Message vide." });
+          return sendJson(res, 200, { id: await store.addMessage(user.id, text) });
+        }
+        case "GET /api/push/key": return sendJson(res, 200, { key: (await push.vapid(store)).pub });
+        case "POST /api/push/subscribe": {
+          const body = await readJson(req, 8192), sub = body.sub || {}, at = /^\d{2}:\d{2}$/.test(body.at || "") ? body.at : "20:30";
+          if (typeof sub.endpoint !== "string" || !/^https:\/\//.test(sub.endpoint) || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) return sendJson(res, 400, { error: "Abonnement invalide." });
+          await store.addSub(user.id, { endpoint: sub.endpoint, keys: { p256dh: String(sub.keys.p256dh), auth: String(sub.keys.auth) } }, at);
+          return sendJson(res, 200, { ok: true });
+        }
+        case "POST /api/push/unsubscribe": { const body = await readJson(req, 8192); if (body.endpoint) await store.removeSub(String(body.endpoint)); return sendJson(res, 200, { ok: true }); }
+        case "POST /api/push/test": return sendJson(res, 200, { sent: await push.sendTest(store, user.id, user.name) });
+        case "GET /api/steps": return sendJson(res, 200, { steps: await store.getSteps(user.id) });
+        case "GET /api/steps/link": {
+          const base = `${req.headers["x-forwarded-proto"] || "http"}://${req.headers.host}`;
+          return sendJson(res, 200, { url: `${base}/api/steps/push?u=${user.id}&key=${stepsKey(user.id)}&steps=` });
+        }
+        case "POST /api/analyze-meal": case "POST /api/coach": case "POST /api/chat": case "POST /api/ideas": {
+          let body;
+          try { body = await readJson(req, url.pathname === "/api/analyze-meal" ? 8 * 1024 * 1024 : 64 * 1024); }
+          catch (e) { return sendJson(res, 400, { error: e.code === "too_large" ? "La photo est trop lourde." : "Requête invalide." }); }
+          const kind = { "/api/analyze-meal": "meal", "/api/coach": "coach", "/api/chat": "chat", "/api/ideas": "ideas" }[url.pathname];
+          const [status, out] = await runAi(kind, body, user.id);
+          return sendJson(res, status, out);
+        }
+      }
+      return sendJson(res, 404, { error: "Introuvable" });
+    }
+
+    if (!user) {
+      const mode = url.searchParams.get("mode") === "signup" ? "signup" : "login";
+      return send(res, 401, authPage(mode, ""));
+    }
+    if (url.pathname === "/" || url.pathname === "/index.html") return send(res, 200, INDEX, { "X-App": "1" });
+    send(res, 404, "Page introuvable");
+  } catch (e) {
+    console.error("Erreur :", e);
+    if (!res.headersSent) url.pathname.startsWith("/api/") ? sendJson(res, 500, { error: "Erreur du serveur. Réessaie dans un instant." }) : send(res, 500, "Erreur du serveur. Réessaie dans un instant.");
   }
-  if (!authed) return send(res, 401, loginPage(""));
-  if (url.pathname === "/" || url.pathname === "/index.html") return send(res, 200, INDEX, { "X-App": "1" });
-  send(res, 404, "Page introuvable");
-}).listen(PORT, () => console.log("Cap Mariage en écoute sur le port " + PORT));
+}).listen(PORT, () => console.log("Mon Cap en écoute sur le port " + PORT));
