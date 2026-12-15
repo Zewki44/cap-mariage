@@ -65,6 +65,22 @@ async function runReminders(store) {
   return { day, sent, skipped };
 }
 
+// Lundi matin : « Ton bilan de la semaine est prêt » (une fois par jour au plus, seulement le lundi).
+async function runWeekly(store) {
+  await vapid(store);
+  const { day } = parisNow();
+  const weekday = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Paris", weekday: "short" }).format(new Date());
+  if (weekday !== "Mon") return { day, sent: 0, note: "pas lundi" };
+  if (await store.getSetting("weekly_sent") === day) return { day, sent: 0, note: "déjà envoyé" };
+  await store.setSetting("weekly_sent", day);
+  let sent = 0;
+  for (const s of await store.allSubs()) {
+    const user = await store.getUser(s.userId), first = user ? String(user.name).split(" ")[0] : "";
+    if (await send(store, s, { title: "📅 Ton bilan de la semaine", body: `${first ? first + ", ton" : "Ton"} bilan est prêt : ce qui a marché, et l'objectif de la semaine. Et les nouveaux défis famille sont lancés 🏆`, tag: "bilan-" + day })) sent++;
+  }
+  return { day, sent };
+}
+
 async function sendTest(store, uid, name) {
   await vapid(store);
   let n = 0;
@@ -72,4 +88,4 @@ async function sendTest(store, uid, name) {
   return n;
 }
 
-module.exports = { vapid, runReminders, sendTest, reminderFor };
+module.exports = { vapid, runReminders, runWeekly, sendTest, reminderFor };

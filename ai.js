@@ -43,6 +43,17 @@ const CHAT_SCHEMA = {
       value: { type: "string" }, label: { type: "string" } } } },
   },
 };
+const WEEK_SCHEMA = {
+  type: "object", additionalProperties: false, required: ["title", "wins", "focus", "goal"],
+  properties: { title: { type: "string" }, wins: { type: "array", items: { type: "string" } }, focus: { type: "string" }, goal: { type: "string" } },
+};
+const WEEK_PROMPT = `Tu es le coach bienveillant d'${PERSON}. On est en début de semaine : fais-lui le bilan de la semaine passée, en français, en la tutoyant, à partir des données (pesées, repas, calories, sport, pas, eau, défis famille, progression vers l'objectif).
+- "title" : 3 à 7 mots qui résument la semaine (ex. « Belle semaine régulière ! »).
+- "wins" : 2 ou 3 réussites concrètes, avec des chiffres quand c'est possible (ex. « 5 jours sur 7 sous ton budget »). Si la semaine a été difficile, trouve quand même du positif, sans mentir.
+- "focus" : le point principal à travailler cette semaine, expliqué simplement en 1 à 2 phrases.
+- "goal" : UN mini-objectif concret et mesurable pour la semaine qui commence (ex. « Noter ton dîner tous les soirs », « 3 marches de 30 minutes »).
+Chaque élément fait 160 caractères au maximum. Bienveillant, jamais culpabilisant. Ne donne jamais le poids d'autres personnes.`;
+
 const IDEAS_SCHEMA = {
   type: "object", additionalProperties: false, required: ["ideas"],
   properties: { ideas: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "kcal", "why", "ingredients", "minutes"], properties: {
@@ -146,6 +157,10 @@ async function runAi(kind, body, uid) {
       const req = { repas: String(body.meal || "").slice(0, 40), calories_visees_pour_ce_repas: Math.max(80, Math.min(2000, Math.round(Number(body.kcal) || 500))), demande: String(body.wish || "").slice(0, 300) };
       const data = JSON.stringify({ demande_du_repas: req, donnees: body.summary || {} }).slice(0, 16000);
       return [200, await askClaude([{ type: "text", text: data }], IDEAS_PROMPT, IDEAS_SCHEMA)];
+    }
+    if (kind === "weekly") {
+      const data = JSON.stringify(body.summary || {}).slice(0, 16000);
+      return [200, await askClaude([{ type: "text", text: `Données (JSON) :\n${data}` }], WEEK_PROMPT, WEEK_SCHEMA)];
     }
     if (kind === "chat") {
       const hist = (Array.isArray(body.history) ? body.history : []).slice(-16)

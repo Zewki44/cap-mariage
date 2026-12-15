@@ -30,6 +30,8 @@ CREATE TABLE IF NOT EXISTS messages (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar TEXT;
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'msg';
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS reactions JSONB NOT NULL DEFAULT '{}'::jsonb;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_v INTEGER NOT NULL DEFAULT 0;
 CREATE TABLE IF NOT EXISTS app_settings (
   key TEXT PRIMARY KEY,
@@ -82,11 +84,22 @@ class PgStore {
     return (await this.q(`SELECT u.id, u.name, u.avatar_v, s.stats, s.updated_at FROM users u LEFT JOIN user_stats s ON s.user_id=u.id ORDER BY u.id`, []))
       .map(r => ({ id: r.id, name: r.name, avatarV: r.avatar_v, stats: r.stats || null, updatedAt: r.updated_at ? new Date(r.updated_at).getTime() : null }));
   }
-  async addMessage(id, text) { return (await this.q("INSERT INTO messages (user_id, text) VALUES ($1,$2) RETURNING id", [id, text]))[0].id; }
+  async addMessage(id, text, kind) { return (await this.q("INSERT INTO messages (user_id, text, kind) VALUES ($1,$2,$3) RETURNING id", [id, text, kind || "msg"]))[0].id; }
   async messages(after, limit) {
-    return (await this.q(`SELECT m.id, m.user_id, u.name, m.text, m.created_at FROM messages m JOIN users u ON u.id=m.user_id
+    return (await this.q(`SELECT m.id, m.user_id, u.name, m.text, m.kind, m.reactions, m.created_at FROM messages m JOIN users u ON u.id=m.user_id
       WHERE m.id > $1 ORDER BY m.id DESC LIMIT $2`, [after || 0, limit])).reverse()
-      .map(r => ({ id: r.id, userId: r.user_id, name: r.name, text: r.text, at: new Date(r.created_at).getTime() }));
+      .map(r => ({ id: r.id, userId: r.user_id, name: r.name, text: r.text, kind: r.kind, reactions: r.reactions || {}, at: new Date(r.created_at).getTime() }));
+  }
+  async recentReactions(limit) {
+    const rows = await this.q("SELECT id, reactions FROM messages ORDER BY id DESC LIMIT $1", [limit]);
+    const out = {}; for (const r of rows) out[r.id] = r.reactions || {}; return out;
+  }
+  async toggleReaction(msgId, uid, emoji) {
+    const r = (await this.q("SELECT reactions FROM messages WHERE id=$1", [msgId]))[0]; if (!r) return null;
+    const re = r.reactions || {}, list = new Set(re[emoji] || []);
+    list.has(uid) ? list.delete(uid) : list.add(uid);
+    if (list.size) re[emoji] = [...list]; else delete re[emoji];
+    await this.q("UPDATE messages SET reactions=$2 WHERE id=$1", [msgId, re]); return re;
   }
   async putSteps(id, day, steps, at) {
     await this.q(`INSERT INTO steps (user_id, day, steps, at) VALUES ($1,$2,$3,$4)
@@ -130,7 +143,15 @@ class FileStore {
   async putData(id, data) { const rev = ((this.db.data[id] && this.db.data[id].rev) || 0) + 1; this.db.data[id] = { data, rev }; this.flush(); return rev; }
   async putStats(id, stats) { this.db.stats[id] = { stats, at: Date.now() }; this.flush(); }
   async family() { return this.db.users.map(u => ({ id: u.id, name: u.name, avatarV: u.avatar_v || 0, stats: (this.db.stats[u.id] || {}).stats || null, updatedAt: (this.db.stats[u.id] || {}).at || null })); }
-  async addMessage(id, text) { const m = { id: ++this.db.msgSeq, userId: id, text, at: Date.now() }; this.db.messages.push(m); this.flush(); return m.id; }
+  async addMessage(id, text, kind) { const m = { id: ++this.db.msgSeq, userId: id, text, kind: kind || "msg", reactions: {}, at: Date.now() }; this.db.messages.push(m); this.flush(); return m.id; }
+  async recentReactions(limit) { const out = {}; for (const m of this.db.messages.slice(-limit)) out[m.id] = m.reactions || {}; return out; }
+  async toggleReaction(msgId, uid, emoji) {
+    const m = this.db.messages.find(x => x.id === msgId); if (!m) return null;
+    const re = m.reactions = m.reactions || {}, list = new Set(re[emoji] || []);
+    list.has(uid) ? list.delete(uid) : list.add(uid);
+    if (list.size) re[emoji] = [...list]; else delete re[emoji];
+    this.flush(); return re;
+  }
   async messages(after, limit) {
     return this.db.messages.filter(m => m.id > (after || 0)).slice(-limit)
       .map(m => ({ ...m, name: (this.db.users.find(u => u.id === m.userId) || {}).name || "?" }));

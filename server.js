@@ -153,6 +153,10 @@ function cleanStats(s) {
     eventName: String(s.eventName || "").slice(0, 40),
     progress: n(s.progress, 0, 100), trend: ["up", "down", "flat"].includes(s.trend) ? s.trend : "flat",
     daysLeft: n(s.daysLeft, -999, 9999), streak: n(s.streak, 0, 999), lastActive: n(s.lastActive, 0, 9e15),
+    badges: n(s.badges, 0, 999),
+    challenges: (() => { const c = s.challenges || {}; const items = {};
+      for (const [k, v] of Object.entries(c.items || {}).slice(0, 10)) if (/^[a-z0-9]{2,20}$/.test(k)) items[k] = n(v, 0, 999);
+      return { week: /^\d{4}-\d{2}-\d{2}$/.test(c.week || "") ? c.week : "", items }; })(),
   };
 }
 
@@ -198,6 +202,11 @@ http.createServer(async (req, res) => {
     if (url.pathname === "/logout") return send(res, 303, "", { Location: "/", "Set-Cookie": sessionCookie(req, 0), "Clear-Site-Data": '"cache"' });
 
     // Réveil des rappels (appelé par GitHub Actions toutes les 30 min). Sans danger : au plus un rappel par personne et par jour.
+    if (url.pathname === "/cron/weekly") {
+      if (Date.now() - (global.lastWeekly || 0) < 3600e3) return sendJson(res, 429, { error: "Déjà fait." });
+      global.lastWeekly = Date.now();
+      return sendJson(res, 200, await push.runWeekly(store));
+    }
     if (url.pathname === "/cron/remind") {
       if (Date.now() - (global.lastCron || 0) < 60e3) return sendJson(res, 429, { error: "Trop tôt." });
       global.lastCron = Date.now();
@@ -242,11 +251,18 @@ http.createServer(async (req, res) => {
         }
         case "POST /api/stats": { const body = await readJson(req, 8192); await store.putStats(user.id, cleanStats(body.stats || {})); return sendJson(res, 200, { ok: true }); }
         case "GET /api/family": return sendJson(res, 200, { me: user.id, people: await store.family() });
-        case "GET /api/messages": return sendJson(res, 200, { me: user.id, messages: await store.messages(Number(url.searchParams.get("after")) || 0, 100) });
+        case "GET /api/messages": return sendJson(res, 200, { me: user.id, messages: await store.messages(Number(url.searchParams.get("after")) || 0, 100), reactions: await store.recentReactions(80) });
         case "POST /api/messages": {
-          const body = await readJson(req, 8192), text = String(body.text || "").trim().slice(0, 1000);
+          const body = await readJson(req, 8192), kind = body.kind === "event" ? "event" : "msg";
+          const text = String(body.text || "").trim().slice(0, kind === "event" ? 200 : 1000);
           if (!text) return sendJson(res, 400, { error: "Message vide." });
-          return sendJson(res, 200, { id: await store.addMessage(user.id, text) });
+          return sendJson(res, 200, { id: await store.addMessage(user.id, text, kind) });
+        }
+        case "POST /api/messages/react": {
+          const body = await readJson(req, 4096), emoji = String(body.emoji || "");
+          if (!["👏","💪","❤️","😂","🔥"].includes(emoji)) return sendJson(res, 400, { error: "Réaction invalide." });
+          const re = await store.toggleReaction(Number(body.id), user.id, emoji);
+          return re ? sendJson(res, 200, { reactions: re }) : sendJson(res, 404, { error: "Message introuvable." });
         }
         case "GET /api/push/key": return sendJson(res, 200, { key: (await push.vapid(store)).pub });
         case "POST /api/push/subscribe": {
@@ -262,11 +278,11 @@ http.createServer(async (req, res) => {
           const base = `${req.headers["x-forwarded-proto"] || "http"}://${req.headers.host}`;
           return sendJson(res, 200, { url: `${base}/api/steps/push?u=${user.id}&key=${stepsKey(user.id)}&steps=` });
         }
-        case "POST /api/analyze-meal": case "POST /api/coach": case "POST /api/chat": case "POST /api/ideas": {
+        case "POST /api/analyze-meal": case "POST /api/coach": case "POST /api/chat": case "POST /api/ideas": case "POST /api/weekly": {
           let body;
           try { body = await readJson(req, url.pathname === "/api/analyze-meal" ? 8 * 1024 * 1024 : 64 * 1024); }
           catch (e) { return sendJson(res, 400, { error: e.code === "too_large" ? "La photo est trop lourde." : "Requête invalide." }); }
-          const kind = { "/api/analyze-meal": "meal", "/api/coach": "coach", "/api/chat": "chat", "/api/ideas": "ideas" }[url.pathname];
+          const kind = { "/api/analyze-meal": "meal", "/api/coach": "coach", "/api/chat": "chat", "/api/ideas": "ideas", "/api/weekly": "weekly" }[url.pathname];
           const [status, out] = await runAi(kind, body, user.id);
           return sendJson(res, status, out);
         }

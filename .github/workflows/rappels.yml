@@ -5,6 +5,7 @@ name: Rappels du soir
 on:
   schedule:
     - cron: "*/30 16-22 * * *"   # heure UTC : couvre 17h-23h30 en hiver et 18h-0h30 en été (heure de Paris)
+    - cron: "0 7 * * 1"          # lundi 8h (hiver) / 9h (été) : bilan de la semaine
   workflow_dispatch: {}
 jobs:
   rappels:
@@ -12,3 +13,6 @@ jobs:
     steps:
       - name: Envoyer les rappels
         run: curl -fsS --max-time 120 --retry 2 --retry-delay 30 https://mon-cap.onrender.com/cron/remind || true
+      - name: Bilan du lundi
+        if: github.event.schedule == '0 7 * * 1' || github.event_name == 'workflow_dispatch'
+        run: curl -fsS --max-time 120 --retry 2 --retry-delay 30 https://mon-cap.onrender.com/cron/weekly || true
